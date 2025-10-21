@@ -8,10 +8,13 @@ export interface IStorage {
   
   createVideoProject(project: InsertVideoProject): Promise<VideoProject>;
   getVideoProject(id: string): Promise<VideoProject | undefined>;
+  listVideoProjects(): Promise<VideoProject[]>;
   updateVideoProjectStatus(id: string, status: string): Promise<void>;
+  deleteVideoProject(id: string): Promise<void>;
   
   createScene(scene: InsertScene): Promise<Scene>;
   getScenesByProject(projectId: string): Promise<Scene[]>;
+  updateScene(sceneId: string, updates: Partial<Scene>): Promise<void>;
   updateSceneImage(sceneId: string, imageUrl: string): Promise<void>;
   updateSceneAudio(sceneId: string, audioUrl: string): Promise<void>;
   deleteScene(sceneId: string): Promise<void>;
@@ -66,11 +69,24 @@ export class MemStorage implements IStorage {
     return this.videoProjects.get(id);
   }
 
+  async listVideoProjects(): Promise<VideoProject[]> {
+    return Array.from(this.videoProjects.values())
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
   async updateVideoProjectStatus(id: string, status: string): Promise<void> {
     const project = this.videoProjects.get(id);
     if (project) {
       this.videoProjects.set(id, { ...project, status });
     }
+  }
+
+  async deleteVideoProject(id: string): Promise<void> {
+    this.videoProjects.delete(id);
+    // Delete all scenes for this project
+    const scenesToDelete = Array.from(this.scenes.values())
+      .filter(scene => scene.projectId === id);
+    scenesToDelete.forEach(scene => this.scenes.delete(scene.id));
   }
 
   async createScene(insertScene: InsertScene): Promise<Scene> {
@@ -93,6 +109,13 @@ export class MemStorage implements IStorage {
     return Array.from(this.scenes.values())
       .filter((scene) => scene.projectId === projectId)
       .sort((a, b) => a.sceneNumber - b.sceneNumber);
+  }
+
+  async updateScene(sceneId: string, updates: Partial<Scene>): Promise<void> {
+    const scene = this.scenes.get(sceneId);
+    if (scene) {
+      this.scenes.set(sceneId, { ...scene, ...updates });
+    }
   }
 
   async updateSceneImage(sceneId: string, imageUrl: string): Promise<void> {

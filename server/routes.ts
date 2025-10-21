@@ -70,6 +70,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // List all projects
+  app.get("/api/projects", async (req, res) => {
+    try {
+      const projects = await storage.listVideoProjects();
+      res.json({ projects });
+    } catch (error: any) {
+      console.error("Error listing projects:", error);
+      res.status(500).json({ error: error.message || "Failed to list projects" });
+    }
+  });
+
   // Get project with scenes
   app.get("/api/projects/:id", async (req, res) => {
     try {
@@ -85,6 +96,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching project:", error);
       res.status(500).json({ error: error.message || "Failed to fetch project" });
+    }
+  });
+
+  // Delete project
+  app.delete("/api/projects/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.deleteVideoProject(id);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting project:", error);
+      res.status(500).json({ error: error.message || "Failed to delete project" });
     }
   });
 
@@ -201,6 +224,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use("/videos", async (req, res, next) => {
     const express = await import("express");
     express.static(videosPath)(req, res, next);
+  });
+
+  // Update scene (edit text and imagePrompt)
+  app.patch("/api/scenes/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { text, imagePrompt } = req.body;
+
+      const updates: any = {};
+      if (text !== undefined) updates.text = text;
+      if (imagePrompt !== undefined) updates.imagePrompt = imagePrompt;
+
+      await storage.updateScene(id, updates);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error updating scene:", error);
+      res.status(500).json({ error: error.message || "Failed to update scene" });
+    }
+  });
+
+  // Add new scene to project
+  app.post("/api/projects/:id/scenes", async (req, res) => {
+    try {
+      const { id: projectId } = req.params;
+      const { text, imagePrompt, sceneNumber } = req.body;
+
+      if (!text || !imagePrompt) {
+        return res.status(400).json({ error: "Text and imagePrompt are required" });
+      }
+
+      // Get existing scenes to determine sceneNumber
+      const existingScenes = await storage.getScenesByProject(projectId);
+      const newSceneNumber = sceneNumber ?? (existingScenes.length + 1);
+
+      // Create new scene
+      const scene = await storage.createScene({
+        projectId,
+        sceneNumber: newSceneNumber,
+        text,
+        imagePrompt,
+        imageUrl: null,
+        audioUrl: null,
+        duration: 5,
+      });
+
+      res.json({ scene });
+    } catch (error: any) {
+      console.error("Error adding scene:", error);
+      res.status(500).json({ error: error.message || "Failed to add scene" });
+    }
   });
 
   // Delete a scene
