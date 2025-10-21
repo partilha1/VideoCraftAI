@@ -1,6 +1,5 @@
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Play, Download, Loader2, Sparkles } from "lucide-react";
+import { Play, Download, Loader2, Sparkles, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface VideoPreviewProps {
@@ -44,48 +43,77 @@ export function VideoPreview({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold">Preview</h3>
+        <h3 className="text-xl font-bold flex items-center gap-2">
+          <Video className="h-5 w-5 text-primary" />
+          Preview
+        </h3>
         {isReady && (
-          <Badge variant="secondary" data-testid="badge-scene-count">
-            {sceneCount} scenes
+          <Badge variant="secondary" className="glass border-white/20" data-testid="badge-scene-count">
+            {sceneCount} scene{sceneCount !== 1 ? 's' : ''}
           </Badge>
         )}
       </div>
 
-      <Card className="overflow-hidden">
-        <div className={`${getAspectRatioClass()} w-full bg-muted flex items-center justify-center relative`}>
+      <div className="overflow-hidden rounded-xl gradient-border">
+        <div className={`${getAspectRatioClass()} w-full bg-gradient-mesh flex items-center justify-center relative overflow-hidden`}>
           {!isReady && !isGenerating && (
-            <div className="text-center space-y-4 p-8">
-              <Play className="h-16 w-16 mx-auto text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                Your video preview will appear here
-              </p>
+            <div className="text-center space-y-4 p-8 glass m-8 rounded-xl">
+              <div className="p-4 rounded-full glass inline-flex mx-auto">
+                <Play className="h-12 w-12 text-primary" />
+              </div>
+              <div>
+                <p className="font-medium mb-1">Ready to Create</p>
+                <p className="text-sm text-muted-foreground">
+                  Your video preview will appear here
+                </p>
+              </div>
             </div>
           )}
 
           {isGenerating && (
-            <div className="text-center space-y-4 p-8">
-              <Loader2 className="h-16 w-16 mx-auto text-primary animate-spin" />
-              <p className="text-sm font-medium">Generating scenes and media...</p>
+            <div className="text-center space-y-4 p-8 glass m-8 rounded-xl">
+              <div className="relative inline-flex">
+                <Loader2 className="h-12 w-12 text-primary animate-spin" />
+                <Sparkles className="h-5 w-5 absolute top-0 right-0 text-primary/50" />
+              </div>
+              <div>
+                <p className="font-medium mb-1">AI is working its magic</p>
+                <p className="text-sm text-muted-foreground">
+                  Generating scenes and media...
+                </p>
+              </div>
             </div>
           )}
 
           {isRendering && (
-            <div className="text-center space-y-4 p-8">
-              <Loader2 className="h-16 w-16 mx-auto text-primary animate-spin" />
-              <p className="text-sm font-medium">Rendering your video...</p>
-              <p className="text-xs text-muted-foreground">This may take a few minutes</p>
+            <div className="text-center space-y-4 p-8 glass m-8 rounded-xl">
+              <div className="relative inline-flex">
+                <Loader2 className="h-12 w-12 text-primary animate-spin" />
+                <Video className="h-5 w-5 absolute top-0 right-0 text-primary/50" />
+              </div>
+              <div>
+                <p className="font-medium mb-1">Rendering your masterpiece</p>
+                <p className="text-sm text-muted-foreground">
+                  This may take a few minutes
+                </p>
+              </div>
             </div>
           )}
 
           {isReady && !isRendering && !videoUrl && (
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-              <div className="text-center space-y-4 p-8">
-                <Sparkles className="h-16 w-16 mx-auto text-primary" />
-                <p className="text-sm font-medium">Scenes ready!</p>
-                <p className="text-xs text-muted-foreground">Click render to create your video</p>
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/10 to-blue-500/10 flex items-center justify-center backdrop-blur-sm">
+              <div className="text-center space-y-4 p-8 glass rounded-xl m-8">
+                <div className="p-4 rounded-full glass inline-flex mx-auto bg-gradient-primary">
+                  <Sparkles className="h-12 w-12 text-white" />
+                </div>
+                <div>
+                  <p className="font-bold text-lg mb-1">Scenes Ready!</p>
+                  <p className="text-sm text-muted-foreground">
+                    Click render to create your video
+                  </p>
+                </div>
               </div>
             </div>
           )}
@@ -94,19 +122,18 @@ export function VideoPreview({
             <video
               src={videoUrl}
               controls
-              className="w-full h-full"
+              className="w-full h-full object-cover"
               data-testid="video-player"
             >
               Your browser does not support the video tag.
             </video>
           )}
         </div>
-      </Card>
+      </div>
 
       {!isReady && !isGenerating && (
         <Button
-          className="w-full"
-          size="lg"
+          className="w-full h-12 text-base font-semibold bg-gradient-primary hover:opacity-90 transition-opacity shadow-lg"
           onClick={onGenerate}
           data-testid="button-generate-video"
         >
@@ -117,8 +144,7 @@ export function VideoPreview({
 
       {isReady && !isRendering && !videoUrl && (
         <Button
-          className="w-full"
-          size="lg"
+          className="w-full h-12 text-base font-semibold bg-gradient-primary hover:opacity-90 transition-opacity shadow-lg"
           onClick={onRender}
           data-testid="button-render-video"
         >
@@ -129,8 +155,7 @@ export function VideoPreview({
 
       {videoUrl && !isRendering && (
         <Button
-          className="w-full"
-          size="lg"
+          className="w-full h-12 text-base font-semibold glass border-white/20 hover:border-primary/50"
           variant="outline"
           onClick={onDownload}
           data-testid="button-download-video"

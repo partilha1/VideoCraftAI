@@ -6,7 +6,7 @@ import { SceneCard } from "@/components/SceneCard";
 import { VideoPreview } from "@/components/VideoPreview";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Play, Zap } from "lucide-react";
 import * as api from "@/lib/api";
 
 type Language = "en" | "es" | "pt" | "fr";
@@ -27,7 +27,6 @@ export default function Create() {
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
-  // Fetch project if we have one
   const { data: projectData } = useQuery<api.GenerateProjectResponse>({
     queryKey: ["/api/projects", currentProjectId],
     enabled: !!currentProjectId,
@@ -62,7 +61,6 @@ export default function Create() {
         description: `Created ${data.scenes.length} scenes. Generating media...`,
       });
       
-      // Start generating images and audio for all scenes
       data.scenes.forEach((scene) => {
         if (scene.imagePrompt) {
           generateImageMutation.mutate({
@@ -226,71 +224,101 @@ export default function Create() {
   const isReady = scenes.length > 0 && !isGenerating;
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <div className="min-h-screen bg-background relative overflow-hidden">
+      {/* Gradient Background Mesh */}
+      <div className="fixed inset-0 bg-gradient-mesh opacity-40 pointer-events-none" />
+      
+      {/* Glass Header */}
+      <header className="sticky top-0 z-50 glass border-b backdrop-blur-xl">
         <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6 text-primary" />
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-gradient-primary">
+              <Sparkles className="h-5 w-5 text-white" />
+            </div>
             <h1 className="text-xl font-bold">AI Video Generator</h1>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-6 py-8">
+      <main className="container mx-auto px-6 py-12 relative z-10">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-8">
-            <h2 className="text-3xl font-bold mb-2">Create Your Video</h2>
-            <p className="text-muted-foreground">
-              Describe your video or provide content, and let AI bring it to life
+          {/* Hero Section */}
+          <div className="text-center mb-16">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass mb-6">
+              <Zap className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium">Powered by AI</span>
+            </div>
+            <h2 className="text-5xl md:text-6xl font-bold mb-4 tracking-tight">
+              <span className="text-gradient">Create Amazing Videos</span>
+              <br />
+              in Seconds
+            </h2>
+            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+              Transform your ideas into professional videos with AI-generated images, voiceovers, and stunning visuals
             </p>
           </div>
 
           <div className="grid lg:grid-cols-2 gap-8">
+            {/* Left Column - Controls */}
             <div className="space-y-6">
-              <PromptInput
-                onPromptChange={setPrompt}
-                onImprovePrompt={handleImprovePrompt}
-                onSplitByParagraph={setSplitByParagraph}
-              />
+              <div className="glass-card rounded-2xl p-8">
+                <PromptInput
+                  onPromptChange={setPrompt}
+                  onImprovePrompt={handleImprovePrompt}
+                  onSplitByParagraph={setSplitByParagraph}
+                />
+              </div>
 
-              <GenerationControls
-                onLanguageChange={setLanguage}
-                onAvatarChange={setAvatar}
-                onAspectRatioChange={setAspectRatio}
-                onToneChange={setTone}
-              />
+              <div className="glass-card rounded-2xl p-8">
+                <GenerationControls
+                  onLanguageChange={setLanguage}
+                  onAvatarChange={setAvatar}
+                  onAspectRatioChange={setAspectRatio}
+                  onToneChange={setTone}
+                />
+              </div>
 
               {scenes.length === 0 && !isGenerating && (
                 <Button
-                  className="w-full"
-                  size="lg"
+                  className="w-full h-14 text-lg font-semibold bg-gradient-primary hover:opacity-90 transition-opacity shadow-xl"
                   onClick={handleGenerateVideo}
                   disabled={prompt.length < 20}
                   data-testid="button-generate-main"
                 >
-                  <Sparkles className="h-5 w-5 mr-2" />
+                  <Play className="h-5 w-5 mr-2" />
                   Generate Video
                 </Button>
               )}
             </div>
 
+            {/* Right Column - Preview */}
             <div className="space-y-6">
-              <VideoPreview
-                aspectRatio={aspectRatio}
-                isGenerating={isGenerating}
-                isReady={isReady}
-                isRendering={isRendering}
-                videoUrl={videoUrl || undefined}
-                sceneCount={scenes.length}
-                onGenerate={handleGenerateVideo}
-                onRender={handleRenderVideo}
-                onDownload={handleDownload}
-              />
+              <div className="glass-card rounded-2xl p-8 gradient-border">
+                <VideoPreview
+                  aspectRatio={aspectRatio}
+                  isGenerating={isGenerating}
+                  isReady={isReady}
+                  isRendering={isRendering}
+                  videoUrl={videoUrl || undefined}
+                  sceneCount={scenes.length}
+                  onGenerate={handleGenerateVideo}
+                  onRender={handleRenderVideo}
+                  onDownload={handleDownload}
+                />
+              </div>
 
               {scenes.length > 0 && (
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Scenes</h3>
-                  <div className="space-y-3">
+                <div className="glass-card rounded-2xl p-8">
+                  <div className="flex items-center justify-between mb-6">
+                    <h3 className="text-xl font-bold flex items-center gap-2">
+                      <Sparkles className="h-5 w-5 text-primary" />
+                      Your Scenes
+                    </h3>
+                    <span className="px-3 py-1 rounded-full glass text-sm font-medium">
+                      {scenes.length} scene{scenes.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+                  <div className="space-y-4">
                     {scenes.map((scene: api.Scene) => (
                       <SceneCard
                         key={scene.id}

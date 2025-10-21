@@ -37,9 +37,19 @@ export function PromptInput({
   const charCount = prompt.length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold mb-2 flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-primary" />
+          Your Video Prompt
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Describe your video idea or paste your content
+        </p>
+      </div>
+
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2" data-testid="tabs-prompt-input">
+        <TabsList className="grid w-full grid-cols-2 glass" data-testid="tabs-prompt-input">
           <TabsTrigger value="prompt" data-testid="tab-generate-prompt">
             Generate from prompt
           </TabsTrigger>
@@ -48,23 +58,23 @@ export function PromptInput({
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="prompt" className="space-y-4 mt-4">
+        <TabsContent value="prompt" className="space-y-4 mt-6">
           <div className="relative">
             <Textarea
               placeholder="Describe the video you want to create... (minimum 20 characters)"
               value={prompt}
               onChange={(e) => handlePromptChange(e.target.value)}
-              className="min-h-[200px] resize-none text-base"
+              className="min-h-[160px] resize-none text-base glass border-white/20 focus:border-primary/50 transition-colors"
               data-testid="textarea-prompt"
             />
-            <div className="absolute bottom-3 right-3 text-xs text-muted-foreground">
+            <div className="absolute bottom-3 right-3 px-2 py-1 rounded-md glass text-xs">
               <span
-                className={charCount > 2500 ? "text-destructive" : ""}
+                className={charCount > 2500 ? "text-destructive" : "text-muted-foreground"}
                 data-testid="text-char-count"
               >
                 {charCount}
               </span>
-              / 2,500
+              <span className="text-muted-foreground"> / 2,500</span>
             </div>
           </div>
 
@@ -89,6 +99,7 @@ export function PromptInput({
               size="sm"
               onClick={onImprovePrompt}
               disabled={!isValidPrompt}
+              className="glass border-white/20 hover:border-primary/50"
               data-testid="button-improve-prompt"
             >
               <Sparkles className="h-4 w-4 mr-2" />
@@ -97,23 +108,23 @@ export function PromptInput({
           </div>
         </TabsContent>
 
-        <TabsContent value="content" className="space-y-4 mt-4">
+        <TabsContent value="content" className="space-y-4 mt-6">
           <div className="relative">
             <Textarea
               placeholder="Paste your content here... Each paragraph will become a scene."
               value={prompt}
               onChange={(e) => handlePromptChange(e.target.value)}
-              className="min-h-[200px] resize-none font-mono text-sm"
+              className="min-h-[160px] resize-none font-mono text-sm glass border-white/20 focus:border-primary/50 transition-colors"
               data-testid="textarea-content"
             />
-            <div className="absolute bottom-3 right-3 text-xs text-muted-foreground">
+            <div className="absolute bottom-3 right-3 px-2 py-1 rounded-md glass text-xs">
               <span
-                className={charCount > 2500 ? "text-destructive" : ""}
+                className={charCount > 2500 ? "text-destructive" : "text-muted-foreground"}
                 data-testid="text-content-char-count"
               >
                 {charCount}
               </span>
-              / 2,500
+              <span className="text-muted-foreground"> / 2,500</span>
             </div>
           </div>
         </TabsContent>

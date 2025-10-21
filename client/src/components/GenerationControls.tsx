@@ -7,7 +7,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   User,
@@ -16,7 +15,6 @@ import {
   Heart,
   GraduationCap,
   Coffee,
-  BookOpen,
   RectangleHorizontal,
   RectangleVertical,
   Square,
@@ -42,11 +40,11 @@ interface GenerationControlsProps {
 
 const avatars = [
   { id: "none" as Avatar, name: "None", icon: User, color: "text-muted-foreground" },
-  { id: "luna" as Avatar, name: "Luna", icon: Sparkles, color: "text-purple-500" },
-  { id: "harper" as Avatar, name: "Harper", icon: Heart, color: "text-pink-500" },
-  { id: "miles" as Avatar, name: "Miles", icon: Briefcase, color: "text-blue-500" },
-  { id: "rhea" as Avatar, name: "Rhea", icon: GraduationCap, color: "text-green-500" },
-  { id: "zen" as Avatar, name: "Zen", icon: Coffee, color: "text-amber-500" },
+  { id: "luna" as Avatar, name: "Luna", icon: Sparkles, color: "text-purple-400" },
+  { id: "harper" as Avatar, name: "Harper", icon: Heart, color: "text-pink-400" },
+  { id: "miles" as Avatar, name: "Miles", icon: Briefcase, color: "text-blue-400" },
+  { id: "rhea" as Avatar, name: "Rhea", icon: GraduationCap, color: "text-green-400" },
+  { id: "zen" as Avatar, name: "Zen", icon: Coffee, color: "text-amber-400" },
 ];
 
 const tones = [
@@ -98,11 +96,11 @@ export function GenerationControls({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="space-y-3">
-        <Label>Language</Label>
+        <Label className="text-base font-semibold">Language</Label>
         <Select value={language} onValueChange={handleLanguageChange}>
-          <SelectTrigger data-testid="select-language">
+          <SelectTrigger className="glass border-white/20" data-testid="select-language">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -115,32 +113,34 @@ export function GenerationControls({
       </div>
 
       <div className="space-y-3">
-        <Label>AI Avatar Voice</Label>
+        <Label className="text-base font-semibold">AI Avatar Voice</Label>
         <div className="grid grid-cols-3 gap-3">
           {avatars.map((avatar) => {
             const Icon = avatar.icon;
             const isSelected = selectedAvatar === avatar.id;
             return (
-              <Card
+              <div
                 key={avatar.id}
-                className={`p-4 cursor-pointer hover-elevate active-elevate-2 transition-colors ${
-                  isSelected ? "ring-2 ring-primary" : ""
+                className={`glass p-4 rounded-xl cursor-pointer hover-elevate active-elevate-2 transition-all border ${
+                  isSelected ? "border-primary/50 bg-primary/5" : "border-white/10"
                 }`}
                 onClick={() => handleAvatarChange(avatar.id)}
                 data-testid={`card-avatar-${avatar.id}`}
               >
                 <div className="flex flex-col items-center gap-2 text-center">
-                  <Icon className={`h-8 w-8 ${avatar.color}`} />
+                  <div className={`p-2 rounded-lg glass ${isSelected ? 'bg-primary/10' : ''}`}>
+                    <Icon className={`h-6 w-6 ${avatar.color}`} />
+                  </div>
                   <span className="text-sm font-medium">{avatar.name}</span>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>
       </div>
 
       <div className="space-y-3">
-        <Label>Aspect Ratio</Label>
+        <Label className="text-base font-semibold">Aspect Ratio</Label>
         <div className="flex gap-2 flex-wrap">
           {aspectRatios.map((ratio) => {
             const Icon = ratio.icon;
@@ -149,7 +149,9 @@ export function GenerationControls({
               <Badge
                 key={ratio.id}
                 variant={isSelected ? "default" : "outline"}
-                className="cursor-pointer px-4 py-2 hover-elevate active-elevate-2"
+                className={`cursor-pointer px-4 py-2.5 hover-elevate active-elevate-2 transition-all ${
+                  isSelected ? "bg-gradient-primary border-transparent" : "glass border-white/20"
+                }`}
                 onClick={() => handleRatioChange(ratio.id)}
                 data-testid={`badge-ratio-${ratio.id}`}
               >
@@ -162,7 +164,7 @@ export function GenerationControls({
       </div>
 
       <div className="space-y-3">
-        <Label>Narration Tone</Label>
+        <Label className="text-base font-semibold">Narration Tone</Label>
         <div className="flex gap-2 flex-wrap">
           {tones.map((tone) => {
             const isSelected = selectedTone === tone.id;
@@ -170,7 +172,9 @@ export function GenerationControls({
               <Badge
                 key={tone.id}
                 variant={isSelected ? "default" : "outline"}
-                className="cursor-pointer px-4 py-2 hover-elevate active-elevate-2"
+                className={`cursor-pointer px-4 py-2.5 hover-elevate active-elevate-2 transition-all ${
+                  isSelected ? "bg-gradient-primary border-transparent" : "glass border-white/20"
+                }`}
                 onClick={() => handleToneChange(tone.id)}
                 data-testid={`badge-tone-${tone.id}`}
               >

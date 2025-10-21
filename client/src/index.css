@@ -16,62 +16,62 @@
 
   --background: 0 0% 100%;
 
-  --foreground: 220 13% 9%;
+  --foreground: 240 10% 10%;
 
-  --border: 220 13% 91%;
+  --border: 240 15% 92%;
 
-  --card: 0 0% 98%;
+  --card: 240 20% 99%;
 
-  --card-foreground: 220 13% 9%;
+  --card-foreground: 240 10% 10%;
 
-  --card-border: 220 13% 93%;
+  --card-border: 240 15% 94%;
 
-  --sidebar: 0 0% 96%;
+  --sidebar: 240 20% 98%;
 
-  --sidebar-foreground: 220 13% 9%;
+  --sidebar-foreground: 240 10% 10%;
 
-  --sidebar-border: 220 13% 88%;
+  --sidebar-border: 240 15% 90%;
 
-  --sidebar-primary: 262 83% 58%;
+  --sidebar-primary: 270 91% 65%;
 
   --sidebar-primary-foreground: 0 0% 98%;
 
-  --sidebar-accent: 220 9% 92%;
+  --sidebar-accent: 240 20% 96%;
 
-  --sidebar-accent-foreground: 220 13% 9%;
+  --sidebar-accent-foreground: 240 10% 10%;
 
-  --sidebar-ring: 262 83% 58%;
+  --sidebar-ring: 270 91% 65%;
 
-  --popover: 0 0% 96%;
+  --popover: 240 20% 99%;
 
-  --popover-foreground: 220 13% 9%;
+  --popover-foreground: 240 10% 10%;
 
-  --popover-border: 220 13% 89%;
+  --popover-border: 240 15% 92%;
 
-  --primary: 262 83% 58%;
+  --primary: 270 91% 65%;
 
   --primary-foreground: 0 0% 98%;
 
-  --secondary: 220 9% 94%;
+  --secondary: 240 15% 96%;
 
-  --secondary-foreground: 220 13% 9%;
+  --secondary-foreground: 240 10% 10%;
 
-  --muted: 220 9% 95%;
+  --muted: 240 15% 97%;
 
-  --muted-foreground: 220 9% 46%;
+  --muted-foreground: 240 6% 40%;
 
-  --accent: 220 13% 93%;
+  --accent: 240 15% 95%;
 
-  --accent-foreground: 220 13% 9%;
+  --accent-foreground: 240 10% 10%;
 
   --destructive: 0 84% 60%;
 
   --destructive-foreground: 0 0% 98%;
 
-  --input: 220 13% 85%;
-  --ring: 262 83% 58%;
-  --chart-1: 262 83% 58%;
-  --chart-2: 142 71% 45%;
+  --input: 240 15% 90%;
+  --ring: 270 91% 65%;
+  --chart-1: 270 91% 65%;
+  --chart-2: 142 76% 36%;
   --chart-3: 38 92% 50%;
   --chart-4: 200 80% 52%;
   --chart-5: 340 75% 55%;
@@ -79,15 +79,15 @@
   --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: "JetBrains Mono", Menlo, monospace;
-  --radius: .5rem; /* 8px */
-  --shadow-2xs: 0px 1px 2px 0px hsl(220 13% 9% / 0.05);
-  --shadow-xs: 0px 1px 3px 0px hsl(220 13% 9% / 0.08);
-  --shadow-sm: 0px 2px 4px 0px hsl(220 13% 9% / 0.06), 0px 1px 2px -1px hsl(220 13% 9% / 0.04);
-  --shadow: 0px 4px 6px -1px hsl(220 13% 9% / 0.08), 0px 2px 4px -1px hsl(220 13% 9% / 0.06);
-  --shadow-md: 0px 6px 12px -2px hsl(220 13% 9% / 0.10), 0px 3px 6px -2px hsl(220 13% 9% / 0.08);
-  --shadow-lg: 0px 10px 20px -4px hsl(220 13% 9% / 0.12), 0px 6px 12px -2px hsl(220 13% 9% / 0.10);
-  --shadow-xl: 0px 20px 25px -5px hsl(220 13% 9% / 0.14), 0px 10px 15px -3px hsl(220 13% 9% / 0.12);
-  --shadow-2xl: 0px 25px 50px -12px hsl(220 13% 9% / 0.18);
+  --radius: .75rem; /* 12px - more rounded */
+  --shadow-2xs: 0px 1px 2px 0px hsl(240 10% 10% / 0.05);
+  --shadow-xs: 0px 1px 3px 0px hsl(240 10% 10% / 0.08);
+  --shadow-sm: 0px 2px 4px 0px hsl(240 10% 10% / 0.06), 0px 1px 2px -1px hsl(240 10% 10% / 0.04);
+  --shadow: 0px 4px 6px -1px hsl(240 10% 10% / 0.08), 0px 2px 4px -1px hsl(240 10% 10% / 0.06);
+  --shadow-md: 0px 6px 12px -2px hsl(240 10% 10% / 0.10), 0px 3px 6px -2px hsl(240 10% 10% / 0.08);
+  --shadow-lg: 0px 10px 20px -4px hsl(240 10% 10% / 0.12), 0px 6px 12px -2px hsl(240 10% 10% / 0.10);
+  --shadow-xl: 0px 20px 25px -5px hsl(240 10% 10% / 0.14), 0px 10px 15px -3px hsl(240 10% 10% / 0.12);
+  --shadow-2xl: 0px 25px 50px -12px hsl(240 10% 10% / 0.18);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
 
@@ -132,53 +132,53 @@
   --elevate-1: rgba(255,255,255, .04);
   --elevate-2: rgba(255,255,255, .09);
 
-  --background: 220 13% 9%;
+  --background: 240 10% 8%;
 
   --foreground: 0 0% 98%;
 
-  --border: 220 9% 24%;
+  --border: 240 6% 20%;
 
-  --card: 220 13% 13%;
+  --card: 240 8% 12%;
 
   --card-foreground: 0 0% 98%;
 
-  --card-border: 220 9% 18%;
+  --card-border: 240 6% 16%;
 
-  --sidebar: 220 13% 11%;
+  --sidebar: 240 8% 10%;
 
   --sidebar-foreground: 0 0% 98%;
 
-  --sidebar-border: 220 9% 16%;
+  --sidebar-border: 240 6% 14%;
 
-  --sidebar-primary: 262 83% 58%;
+  --sidebar-primary: 270 91% 65%;
 
   --sidebar-primary-foreground: 0 0% 98%;
 
-  --sidebar-accent: 220 9% 16%;
+  --sidebar-accent: 240 6% 16%;
 
   --sidebar-accent-foreground: 0 0% 98%;
 
-  --sidebar-ring: 262 83% 58%;
+  --sidebar-ring: 270 91% 65%;
 
-  --popover: 220 13% 15%;
+  --popover: 240 8% 14%;
 
   --popover-foreground: 0 0% 98%;
 
-  --popover-border: 220 9% 20%;
+  --popover-border: 240 6% 18%;
 
-  --primary: 262 83% 58%;
+  --primary: 270 91% 65%;
 
   --primary-foreground: 0 0% 98%;
 
-  --secondary: 220 9% 18%;
+  --secondary: 240 6% 18%;
 
   --secondary-foreground: 0 0% 98%;
 
-  --muted: 220 9% 17%;
+  --muted: 240 6% 16%;
 
-  --muted-foreground: 220 9% 65%;
+  --muted-foreground: 240 5% 65%;
 
-  --accent: 220 13% 16%;
+  --accent: 240 6% 16%;
 
   --accent-foreground: 0 0% 98%;
 
@@ -186,23 +186,22 @@
 
   --destructive-foreground: 0 0% 98%;
 
-  --input: 220 9% 28%;
-  --ring: 262 83% 58%;
-  --chart-1: 262 83% 68%;
-  --chart-2: 142 71% 55%;
+  --input: 240 6% 22%;
+  --ring: 270 91% 65%;
+  --chart-1: 270 91% 75%;
+  --chart-2: 142 76% 46%;
   --chart-3: 38 92% 60%;
   --chart-4: 200 80% 62%;
   --chart-5: 340 75% 65%;
 
-  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.20);
-  --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.25);
-  --shadow-sm: 0px 2px 4px 0px hsl(0 0% 0% / 0.22), 0px 1px 2px -1px hsl(0 0% 0% / 0.18);
-  --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.28), 0px 2px 4px -1px hsl(0 0% 0% / 0.22);
-  --shadow-md: 0px 6px 12px -2px hsl(0 0% 0% / 0.32), 0px 3px 6px -2px hsl(0 0% 0% / 0.26);
-  --shadow-lg: 0px 10px 20px -4px hsl(0 0% 0% / 0.36), 0px 6px 12px -2px hsl(0 0% 0% / 0.30);
-  --shadow-xl: 0px 20px 25px -5px hsl(0 0% 0% / 0.40), 0px 10px 15px -3px hsl(0 0% 0% / 0.34);
-  --shadow-2xl: 0px 25px 50px -12px hsl(0 0% 0% / 0.48);
-
+  --shadow-2xs: 0px 1px 2px 0px hsl(0 0% 0% / 0.30);
+  --shadow-xs: 0px 1px 3px 0px hsl(0 0% 0% / 0.35);
+  --shadow-sm: 0px 2px 4px 0px hsl(0 0% 0% / 0.32), 0px 1px 2px -1px hsl(0 0% 0% / 0.28);
+  --shadow: 0px 4px 6px -1px hsl(0 0% 0% / 0.38), 0px 2px 4px -1px hsl(0 0% 0% / 0.32);
+  --shadow-md: 0px 6px 12px -2px hsl(0 0% 0% / 0.42), 0px 3px 6px -2px hsl(0 0% 0% / 0.36);
+  --shadow-lg: 0px 10px 20px -4px hsl(270 91% 65% / 0.20), 0px 6px 12px -2px hsl(0 0% 0% / 0.40);
+  --shadow-xl: 0px 20px 25px -5px hsl(270 91% 65% / 0.25), 0px 10px 15px -3px hsl(0 0% 0% / 0.44);
+  --shadow-2xl: 0px 25px 50px -12px hsl(270 91% 65% / 0.30);
 }
 
 @layer base {
@@ -215,27 +214,51 @@
   }
 }
 
-/**
- * Using the elevate system.
- * Automatic contrast adjustment.
- *
- * <element className="hover-elevate" />
- * <element className="active-elevate-2" />
- *
- * // Using the tailwind utility when a data attribute is "on"
- * <element className="toggle-elevate data-[state=on]:toggle-elevated" />
- * // Or manually controlling the toggle state
- * <element className="toggle-elevate toggle-elevated" />
- *
- * Elevation systems have to handle many states.
- * - not-hovered, vs. hovered vs. active  (three mutually exclusive states)
- * - toggled or not
- * - focused or not (this is not handled with these utilities)
- *
- * Even without handling focused or not, this is six possible combinations that
- * need to be distinguished from eachother visually.
- */
+/* Modern Gradient Utilities */
 @layer utilities {
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, hsl(270 91% 65%) 0%, hsl(250 95% 63%) 50%, hsl(240 100% 68%) 100%);
+  }
+
+  .bg-gradient-accent {
+    background: linear-gradient(135deg, hsl(280 85% 60%) 0%, hsl(320 75% 58%) 100%);
+  }
+
+  .bg-gradient-mesh {
+    background: 
+      radial-gradient(at 20% 30%, hsl(270 91% 35% / 0.3) 0px, transparent 50%),
+      radial-gradient(at 80% 70%, hsl(240 100% 45% / 0.3) 0px, transparent 50%),
+      radial-gradient(at 50% 50%, hsl(250 95% 40% / 0.2) 0px, transparent 50%);
+  }
+
+  .glass {
+    @apply backdrop-blur-xl bg-white/5 dark:bg-white/5 border border-white/10;
+  }
+
+  .glass-card {
+    @apply backdrop-blur-lg bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-xl;
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-blue-400 to-cyan-400;
+  }
+
+  .gradient-border {
+    position: relative;
+  }
+
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, hsl(270 91% 65%), hsl(240 100% 68%));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
 
   /* Hide ugly search cancel button in Chrome until we can style it properly */
   input[type="search"]::-webkit-search-cancel-button {
@@ -269,10 +292,8 @@
     pointer-events: none;
     position: absolute;
     inset: 0px;
-    /*border-radius: inherit;   match rounded corners */
     border-radius: inherit;
     z-index: -1;
-    /* sits behind content but above backdrop */
   }
 
   .toggle-elevate.toggle-elevated::before {
@@ -301,10 +322,8 @@
     pointer-events: none;
     position: absolute;
     inset: 0px;
-    /*border-radius: inherit;   match rounded corners */
     border-radius: inherit;
     z-index: 999;
-    /* sits in front of content */
   }
 
   .hover-elevate:hover:not(.no-default-hover-elevate)::after,
