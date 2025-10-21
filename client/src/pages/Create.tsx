@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PromptInput } from "@/components/PromptInput";
 import { GenerationControls } from "@/components/GenerationControls";
 import { SceneCard } from "@/components/SceneCard";
@@ -6,104 +7,175 @@ import { VideoPreview } from "@/components/VideoPreview";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Sparkles } from "lucide-react";
+import * as api from "@/lib/api";
 
 type Language = "en" | "es" | "pt" | "fr";
 type Avatar = "none" | "luna" | "harper" | "miles" | "rhea" | "zen";
 type AspectRatio = "16:9" | "9:16" | "1:1" | "4:3" | "3:4";
 type Tone = "professional" | "friendly" | "motivational" | "educational" | "casual" | "academic";
 
-interface Scene {
-  id: number;
-  text: string;
-  imagePrompt: string;
-  duration: number;
-}
-
 export default function Create() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  
   const [prompt, setPrompt] = useState("");
   const [splitByParagraph, setSplitByParagraph] = useState(true);
   const [language, setLanguage] = useState<Language>("en");
   const [avatar, setAvatar] = useState<Avatar>("luna");
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("16:9");
   const [tone, setTone] = useState<Tone>("professional");
-  const [scenes, setScenes] = useState<Scene[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
+
+  // Fetch project if we have one
+  const { data: projectData } = useQuery<api.GenerateProjectResponse>({
+    queryKey: ["/api/projects", currentProjectId],
+    enabled: !!currentProjectId,
+  });
+
+  const improvePromptMutation = useMutation({
+    mutationFn: (promptText: string) => api.improvePrompt(promptText),
+    onSuccess: (improvedPrompt) => {
+      setPrompt(improvedPrompt);
+      toast({
+        title: "Prompt Improved",
+        description: "Your prompt has been enhanced by AI!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to improve prompt",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateProjectMutation = useMutation({
+    mutationFn: (data: api.GenerateProjectRequest) => api.generateProject(data),
+    onSuccess: (data) => {
+      setCurrentProjectId(data.project.id);
+      queryClient.setQueryData(["/api/projects", data.project.id], data);
+      toast({
+        title: "Scenes Generated",
+        description: `Created ${data.scenes.length} scenes. Generating media...`,
+      });
+      
+      // Start generating images and audio for all scenes
+      data.scenes.forEach((scene) => {
+        if (scene.imagePrompt) {
+          generateImageMutation.mutate({
+            sceneId: scene.id,
+            imagePrompt: scene.imagePrompt,
+            aspectRatio,
+          });
+        }
+        generateAudioMutation.mutate({
+          sceneId: scene.id,
+          text: scene.text,
+          voice: avatar,
+        });
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to generate project",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const generateImageMutation = useMutation({
+    mutationFn: ({ sceneId, imagePrompt, aspectRatio }: { sceneId: string; imagePrompt: string; aspectRatio: string }) =>
+      api.generateSceneImage(sceneId, imagePrompt, aspectRatio),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", currentProjectId] });
+      console.log(`Image generated for scene ${variables.sceneId}`);
+    },
+    onError: (error: any) => {
+      console.error("Image generation error:", error);
+    },
+  });
+
+  const generateAudioMutation = useMutation({
+    mutationFn: ({ sceneId, text, voice }: { sceneId: string; text: string; voice: string }) =>
+      api.generateSceneAudio(sceneId, text, voice),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", currentProjectId] });
+      console.log(`Audio generated for scene ${variables.sceneId}`);
+    },
+    onError: (error: any) => {
+      console.error("Audio generation error:", error);
+    },
+  });
+
+  const deleteSceneMutation = useMutation({
+    mutationFn: (sceneId: string) => api.deleteScene(sceneId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", currentProjectId] });
+      toast({
+        title: "Scene Deleted",
+        description: "The scene has been removed.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete scene",
+        variant: "destructive",
+      });
+    },
+  });
 
   const handleImprovePrompt = () => {
-    console.log("Improving prompt with AI...");
-    toast({
-      title: "AI Improvement",
-      description: "Your prompt has been enhanced by AI!",
-    });
+    if (prompt.length >= 20) {
+      improvePromptMutation.mutate(prompt);
+    }
   };
 
   const handleGenerateVideo = () => {
-    console.log("Generating video with settings:", {
+    if (prompt.length < 20) {
+      toast({
+        title: "Invalid Prompt",
+        description: "Prompt must be at least 20 characters",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    generateProjectMutation.mutate({
       prompt,
       language,
       avatar,
       aspectRatio,
       tone,
-      splitByParagraph,
+      splitByParagraph: splitByParagraph ? 1 : 0,
+      status: "generating",
     });
-
-    setIsGenerating(true);
-    
-    setTimeout(() => {
-      const mockScenes: Scene[] = [
-        {
-          id: 1,
-          text: "Welcome to the future of video creation with AI technology.",
-          imagePrompt: "Modern tech workspace with AI holographic displays",
-          duration: 5,
-        },
-        {
-          id: 2,
-          text: "Create professional videos in minutes, not hours.",
-          imagePrompt: "Creative professional working on video project",
-          duration: 4,
-        },
-        {
-          id: 3,
-          text: "Transform your ideas into engaging visual stories.",
-          imagePrompt: "Artistic representation of ideas becoming reality",
-          duration: 5,
-        },
-      ];
-      
-      setScenes(mockScenes);
-      setIsGenerating(false);
-      toast({
-        title: "Video Generated!",
-        description: "Your video is ready for preview and download.",
-      });
-    }, 3000);
   };
 
-  const handleEditScene = (sceneId: number) => {
+  const handleEditScene = (sceneId: string) => {
     console.log("Editing scene:", sceneId);
     toast({
       title: "Edit Scene",
-      description: `Editing scene ${sceneId}`,
+      description: "Scene editing coming soon!",
     });
   };
 
-  const handleDeleteScene = (sceneId: number) => {
-    setScenes(scenes.filter((s) => s.id !== sceneId));
-    toast({
-      title: "Scene Deleted",
-      description: `Scene ${sceneId} has been removed.`,
-    });
+  const handleDeleteScene = (sceneId: string) => {
+    deleteSceneMutation.mutate(sceneId);
   };
 
   const handleDownload = () => {
-    console.log("Downloading video...");
     toast({
-      title: "Download Started",
-      description: "Your video is being prepared for download.",
+      title: "Download",
+      description: "Video rendering and download coming soon!",
     });
   };
+
+  const scenes = projectData?.scenes || [];
+  const isGenerating = generateProjectMutation.isPending;
+  const isReady = scenes.length > 0 && !isGenerating;
 
   return (
     <div className="min-h-screen bg-background">
@@ -158,7 +230,7 @@ export default function Create() {
               <VideoPreview
                 aspectRatio={aspectRatio}
                 isGenerating={isGenerating}
-                isReady={scenes.length > 0}
+                isReady={isReady}
                 sceneCount={scenes.length}
                 onGenerate={handleGenerateVideo}
                 onDownload={handleDownload}
@@ -168,12 +240,12 @@ export default function Create() {
                 <div className="space-y-4">
                   <h3 className="text-lg font-semibold">Scenes</h3>
                   <div className="space-y-3">
-                    {scenes.map((scene) => (
+                    {scenes.map((scene: api.Scene) => (
                       <SceneCard
                         key={scene.id}
-                        sceneNumber={scene.id}
+                        sceneNumber={scene.sceneNumber}
                         text={scene.text}
-                        imagePrompt={scene.imagePrompt}
+                        imagePrompt={scene.imagePrompt || undefined}
                         duration={scene.duration}
                         onEdit={() => handleEditScene(scene.id)}
                         onDelete={() => handleDeleteScene(scene.id)}
