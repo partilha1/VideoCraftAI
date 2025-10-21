@@ -1,7 +1,7 @@
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import path from "path";
-import { writeFileSync } from "fs";
+import { readFileSync } from "fs";
 import type { Scene } from "@shared/schema";
 
 interface RenderVideoParams {
@@ -15,6 +15,16 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
     // Get aspect ratio dimensions
     const dimensions = getAspectRatioDimensions(aspectRatio);
     
+    // Convert relative URLs to absolute file paths for server-side rendering
+    // Remotion running in headless chrome needs file:// URLs or absolute paths
+    const processedScenes = scenes.map(s => ({
+      id: s.id,
+      text: s.text,
+      imageUrl: s.imageUrl ? convertToAbsolutePath(s.imageUrl) : null,
+      audioUrl: s.audioUrl ? s.audioUrl : null, // Audio is data URL, keep as is
+      duration: s.duration,
+    }));
+    
     // Bundle the Remotion project - use index.tsx as entry point
     const bundleLocation = await bundle({
       entryPoint: path.join(process.cwd(), "client", "src", "remotion", "index.tsx"),
@@ -26,13 +36,7 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
       serveUrl: bundleLocation,
       id: "VideoComposition",
       inputProps: {
-        scenes: scenes.map(s => ({
-          id: s.id,
-          text: s.text,
-          imageUrl: s.imageUrl,
-          audioUrl: s.audioUrl,
-          duration: s.duration,
-        })),
+        scenes: processedScenes,
         aspectRatio,
       },
     });
@@ -52,13 +56,7 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
       codec: "h264",
       outputLocation: outputPath,
       inputProps: {
-        scenes: scenes.map(s => ({
-          id: s.id,
-          text: s.text,
-          imageUrl: s.imageUrl,
-          audioUrl: s.audioUrl,
-          duration: s.duration,
-        })),
+        scenes: processedScenes,
         aspectRatio,
       },
     });
@@ -68,6 +66,40 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
     console.error("Error rendering video:", error);
     throw new Error("Failed to render video");
   }
+}
+
+// Convert relative URL to data URL for server-side rendering
+// Remotion in headless chrome cannot load file:// URLs due to security restrictions
+// So we read the image file and convert it to a base64 data URL
+function convertToAbsolutePath(url: string): string {
+  // If it's already a data URL or HTTP URL, return as is
+  if (url.startsWith('data:') || url.startsWith('http')) {
+    return url;
+  }
+  
+  // Convert /images/filename.jpg to data URL
+  if (url.startsWith('/images/')) {
+    try {
+      const filename = url.replace('/images/', '');
+      const absolutePath = path.join(process.cwd(), 'images', filename);
+      
+      // Read the file as base64
+      const imageBuffer = readFileSync(absolutePath);
+      const base64Image = imageBuffer.toString('base64');
+      
+      // Determine mime type based on extension
+      const ext = path.extname(filename).toLowerCase();
+      const mimeType = ext === '.png' ? 'image/png' : 'image/jpeg';
+      
+      // Return as data URL
+      return `data:${mimeType};base64,${base64Image}`;
+    } catch (error) {
+      console.error(`Error converting image to data URL: ${url}`, error);
+      return url; // Return original if conversion fails
+    }
+  }
+  
+  return url;
 }
 
 function getAspectRatioDimensions(aspectRatio: string): { width: number; height: number } {
