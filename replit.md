@@ -14,7 +14,8 @@ A complete AI-powered video generation system that creates professional videos f
 - **Multiple Aspect Ratios**: 16:9, 9:16, 1:1, 4:3, 3:4
 - **AI Image Generation**: Flux Schnell via Replicate (low-cost model for testing)
 - **Text-to-Speech**: ElevenLabs multilingual voices with natural-sounding narration
-- **Video Rendering**: Remotion-based MP4 export
+- **Video Rendering**: Remotion-based MP4 export with auto-download
+- **Video Preview**: In-browser video preview using Remotion Player
 - **Scene Editing**: Manually edit scene narration text and image prompts
 - **Add Custom Scenes**: Create new scenes with automatic media generation
 - **Project History**: View all created projects with search and management
@@ -149,7 +150,7 @@ The application uses a modern, premium design with:
 - Shows project details: date, language, avatar, tone, aspect ratio
 
 ### Storyboard Page (/storyboard/:id)
-- **Header**: Back to projects button, aspect ratio display, Export/Share button
+- **Header**: Back to projects button, aspect ratio display, Preview Video button, Export/Share button
 - **Left Sidebar (420px)**:
   - Frame/scene cards with thumbnails
   - Voice caption text preview
@@ -160,6 +161,10 @@ The application uses a modern, premium design with:
   - Image display or placeholder
   - Audio player when available
   - Scene details panel
+- **Preview Video Modal**:
+  - Remotion Player showing complete video
+  - Total duration and resolution information
+  - Export button to render directly from preview
 - **Edit Scene Modal**:
   - Edit narration text
   - Edit image prompt
@@ -184,9 +189,10 @@ The application uses a modern, premium design with:
    - Click "Regenerate" buttons to recreate media
    - Click "Delete" to remove scenes
    - Click "Add Scene" to create custom scenes
-8. **Video Rendering**: Click "Export/Share" to render final MP4
-9. **Download**: Export video file
-10. **Project Management**: Access all projects from Projects page
+8. **Preview Video**: Click "Preview Video" to watch complete video in Remotion Player
+9. **Video Rendering**: Click "Export/Share" to render final MP4
+10. **Auto-Download**: Video automatically downloads when rendering completes
+11. **Project Management**: Access all projects from Projects page
 
 ## Data Model
 

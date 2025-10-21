@@ -48,6 +48,91 @@ export async function generateImage(
     console.log(`   Response received from Replicate`);
     console.log(`   Output type: ${typeof output}`);
     console.log(`   Output constructor: ${output?.constructor?.name}`);
+    
+    // Log full output for debugging
+    if (typeof output === 'object' && output !== null) {
+      console.log(`   Output keys:`, Object.keys(output));
+      console.log(`   Output stringified:`, JSON.stringify(output).substring(0, 200));
+    }
+
+    // Fallback: if output is a string URL (Flux Schnell returns URL directly)
+    if (typeof output === "string") {
+      console.log(`   ✅ Direct URL received: ${output}`);
+      
+      // Download the image from URL and save locally
+      const response = await fetch(output);
+      if (!response.ok) {
+        throw new Error(`Failed to download image from URL: ${response.statusText}`);
+      }
+      
+      const arrayBuffer = await response.arrayBuffer();
+      const imageBuffer = Buffer.from(arrayBuffer);
+      console.log(`   ✅ Image downloaded: ${imageBuffer.length} bytes`);
+      
+      // Ensure images directory exists
+      const imagesDir = path.join(process.cwd(), "images");
+      await mkdir(imagesDir, { recursive: true });
+      
+      // Generate unique filename
+      const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`;
+      const filepath = path.join(imagesDir, filename);
+      
+      // Save image to disk
+      await writeFile(filepath, imageBuffer);
+      console.log(`   ✅ Image saved to: ${filepath}`);
+      
+      // Return URL path that Express will serve
+      const imageUrl = `/images/${filename}`;
+      console.log(`   ✅ Image URL: ${imageUrl}`);
+      
+      return imageUrl;
+    }
+
+    // Fallback: if output is an array (common with Flux Schnell)
+    if (Array.isArray(output) && output.length > 0) {
+      const firstItem = output[0];
+      console.log(`   ✅ Array received with first item type: ${typeof firstItem}`);
+      
+      // Extract URL from string or object
+      let url: string | null = null;
+      if (typeof firstItem === 'string') {
+        url = firstItem;
+        console.log(`   ✅ URL from array string: ${url}`);
+      } else if (typeof firstItem === 'object' && firstItem !== null && typeof firstItem.url === 'string') {
+        url = firstItem.url;
+        console.log(`   ✅ URL from array object: ${url}`);
+      }
+      
+      if (url) {
+        // Download the image from URL and save locally
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`Failed to download image from URL: ${response.statusText}`);
+        }
+        
+        const arrayBuffer = await response.arrayBuffer();
+        const imageBuffer = Buffer.from(arrayBuffer);
+        console.log(`   ✅ Image downloaded: ${imageBuffer.length} bytes`);
+        
+        // Ensure images directory exists
+        const imagesDir = path.join(process.cwd(), "images");
+        await mkdir(imagesDir, { recursive: true });
+        
+        // Generate unique filename
+        const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`;
+        const filepath = path.join(imagesDir, filename);
+        
+        // Save image to disk
+        await writeFile(filepath, imageBuffer);
+        console.log(`   ✅ Image saved to: ${filepath}`);
+        
+        // Return URL path that Express will serve
+        const imageUrl = `/images/${filename}`;
+        console.log(`   ✅ Image URL: ${imageUrl}`);
+        
+        return imageUrl;
+      }
+    }
 
     // The output is a ReadableStream containing the image bytes
     // We need to read it and save it locally
@@ -85,19 +170,9 @@ export async function generateImage(
       return imageUrl;
     }
 
-    // Fallback: if output is a string URL (shouldn't happen with Flux 1.1 Pro)
-    if (typeof output === "string") {
-      console.log(`   ✅ Direct URL received: ${output}`);
-      return output;
-    }
-
-    // Fallback: if output is an array
-    if (Array.isArray(output) && output.length > 0) {
-      console.log(`   ✅ Array with URL received: ${output[0]}`);
-      return output[0] as string;
-    }
-
     console.error(`   ❌ Unexpected output format:`, output);
+    console.error(`   ❌ Output type:`, typeof output);
+    console.error(`   ❌ Is array:`, Array.isArray(output));
     throw new Error("Unexpected output format from Replicate");
   } catch (error: any) {
     console.error("❌ Error generating image:", error);
