@@ -23,14 +23,20 @@ export async function generateAudio(
   avatar: string
 ): Promise<Buffer> {
   try {
+    console.log(`🔊 Starting audio generation with ElevenLabs...`);
+    console.log(`   Text: ${text.substring(0, 100)}...`);
+    console.log(`   Avatar: ${avatar}`);
+    
     const voiceId = voiceMap[avatar];
+    console.log(`   Voice ID: ${voiceId}`);
     
     if (!voiceId) {
-      // Return silent audio buffer if no voice selected
+      console.log(`   ⚠️  No voice selected, returning empty buffer`);
       return Buffer.from([]);
     }
 
     // Generate audio using ElevenLabs
+    console.log(`   Calling ElevenLabs API...`);
     const audioStream = await client.textToSpeech.convert(voiceId, {
       text: text,
       model_id: "eleven_multilingual_v2",
@@ -41,19 +47,31 @@ export async function generateAudio(
     });
 
     // Convert stream to buffer
+    console.log(`   Converting audio stream to buffer...`);
     const chunks: Uint8Array[] = [];
     for await (const chunk of audioStream) {
       chunks.push(chunk);
     }
 
-    return Buffer.concat(chunks);
+    const audioBuffer = Buffer.concat(chunks);
+    console.log(`✅ Audio generated successfully (${audioBuffer.length} bytes)`);
+    return audioBuffer;
   } catch (error: any) {
-    console.error("Error generating audio:", error);
+    console.error("❌ Error generating audio:", error);
     console.error("Error details:", {
       message: error.message,
       status: error.statusCode || error.status,
-      voice: avatar
+      statusCode: error.statusCode,
+      name: error.name,
+      voice: avatar,
+      apiKeyPresent: !!process.env.ELEVENLABS_API_KEY,
+      apiKeyLength: process.env.ELEVENLABS_API_KEY?.length || 0
     });
+    
+    if (error.statusCode === 401 || error.status === 401) {
+      throw new Error(`ElevenLabs authentication failed. Please check your ELEVENLABS_API_KEY.`);
+    }
+    
     throw new Error(`Failed to generate audio: ${error.message || 'Unknown error'}`);
   }
 }
