@@ -11,8 +11,18 @@ import {
   Image as ImageIcon,
   Volume2,
   Trash2,
-  Plus
+  Plus,
+  Edit
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import * as api from "@/lib/api";
 import { VideoPreview } from "@/components/VideoPreview";
 
@@ -47,6 +57,16 @@ export default function Storyboard() {
   const queryClient = useQueryClient();
   const [selectedSceneIndex, setSelectedSceneIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  
+  // Edit scene modal
+  const [editingScene, setEditingScene] = useState<Scene | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editImagePrompt, setEditImagePrompt] = useState("");
+  
+  // Add scene modal
+  const [showAddScene, setShowAddScene] = useState(false);
+  const [newSceneText, setNewSceneText] = useState("");
+  const [newSceneImagePrompt, setNewSceneImagePrompt] = useState("");
 
   const { data: projectData, isLoading } = useQuery<ProjectData>({
     queryKey: ["/api/projects", id],
@@ -133,6 +153,63 @@ export default function Storyboard() {
     },
   });
 
+  const updateSceneMutation = useMutation({
+    mutationFn: ({ sceneId, updates }: { sceneId: string; updates: { text?: string; imagePrompt?: string } }) =>
+      api.updateScene(sceneId, updates),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      setEditingScene(null);
+      toast({
+        title: "Scene Updated",
+        description: "Scene updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update scene",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const addSceneMutation = useMutation({
+    mutationFn: ({ projectId, data }: { projectId: string; data: { text: string; imagePrompt: string } }) =>
+      api.addScene(projectId, data),
+    onSuccess: async (response) => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      setShowAddScene(false);
+      setNewSceneText("");
+      setNewSceneImagePrompt("");
+      
+      toast({
+        title: "Scene Added",
+        description: "New scene added successfully. Generating media...",
+      });
+
+      // Generate image and audio for the new scene
+      if (projectData && response.scene) {
+        generateImageMutation.mutate({
+          sceneId: response.scene.id,
+          imagePrompt: response.scene.imagePrompt || "",
+          aspectRatio: projectData.project.aspectRatio,
+        });
+        generateAudioMutation.mutate({
+          sceneId: response.scene.id,
+          text: response.scene.text,
+          voice: projectData.project.avatar,
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to add scene",
+        variant: "destructive",
+      });
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-950 via-purple-950/20 to-slate-950 flex items-center justify-center">
@@ -174,6 +251,30 @@ export default function Storyboard() {
       text: scene.text,
       voice: project.avatar,
     });
+  };
+
+  const handleEditScene = (scene: Scene) => {
+    setEditingScene(scene);
+    setEditText(scene.text);
+    setEditImagePrompt(scene.imagePrompt || "");
+  };
+
+  const handleSaveEdit = () => {
+    if (editingScene) {
+      updateSceneMutation.mutate({
+        sceneId: editingScene.id,
+        updates: { text: editText, imagePrompt: editImagePrompt },
+      });
+    }
+  };
+
+  const handleAddScene = () => {
+    if (id && newSceneText && newSceneImagePrompt) {
+      addSceneMutation.mutate({
+        projectId: id,
+        data: { text: newSceneText, imagePrompt: newSceneImagePrompt },
+      });
+    }
   };
 
   return (
@@ -299,6 +400,19 @@ export default function Storyboard() {
                       variant="ghost"
                       onClick={(e) => {
                         e.stopPropagation();
+                        handleEditScene(scene);
+                      }}
+                      className="text-xs text-blue-400/60 hover:text-blue-400 h-7"
+                      data-testid={`button-edit-${scene.id}`}
+                    >
+                      <Edit className="w-3 h-3 mr-1" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
                         handleRegenerateImage(scene);
                       }}
                       disabled={!scene.imagePrompt || generateImageMutation.isPending}
@@ -339,14 +453,14 @@ export default function Storyboard() {
                 </div>
               ))}
 
-              {/* Add Scene Button - Coming Soon */}
+              {/* Add Scene Button */}
               <button
-                disabled
-                className="w-full rounded-xl p-6 border-2 border-dashed border-white/10 flex items-center justify-center gap-2 text-white/30 cursor-not-allowed"
+                onClick={() => setShowAddScene(true)}
+                className="w-full rounded-xl p-6 border-2 border-dashed border-purple-500/30 flex items-center justify-center gap-2 text-purple-400 hover-elevate active-elevate-2 transition-all"
                 data-testid="button-add-scene"
               >
                 <Plus className="w-5 h-5" />
-                <span className="text-sm font-medium">Add Scene (Coming Soon)</span>
+                <span className="text-sm font-medium">Add Scene</span>
               </button>
             </div>
           </div>
@@ -414,6 +528,118 @@ export default function Storyboard() {
           )}
         </main>
       </div>
+
+      {/* Edit Scene Modal */}
+      <Dialog open={!!editingScene} onOpenChange={(open) => !open && setEditingScene(null)}>
+        <DialogContent className="bg-slate-900/95 border-white/10 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Edit Scene</DialogTitle>
+            <DialogDescription className="text-white/60">
+              Update the narration text and image prompt for this scene.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-text" className="text-white/80">Narration Text</Label>
+              <Textarea
+                id="edit-text"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                placeholder="Enter the narration text..."
+                className="min-h-[120px] bg-white/5 border-white/10 text-white"
+                data-testid="input-edit-text"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-image-prompt" className="text-white/80">Image Prompt</Label>
+              <Textarea
+                id="edit-image-prompt"
+                value={editImagePrompt}
+                onChange={(e) => setEditImagePrompt(e.target.value)}
+                placeholder="Describe the image to generate..."
+                className="min-h-[100px] bg-white/5 border-white/10 text-white"
+                data-testid="input-edit-image-prompt"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => setEditingScene(null)}
+              className="text-white/60"
+              data-testid="button-cancel-edit"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSaveEdit}
+              disabled={updateSceneMutation.isPending || !editText || !editImagePrompt}
+              className="bg-gradient-to-r from-purple-500 to-blue-500 text-white"
+              data-testid="button-save-edit"
+            >
+              {updateSceneMutation.isPending ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Scene Modal */}
+      <Dialog open={showAddScene} onOpenChange={setShowAddScene}>
+        <DialogContent className="bg-slate-900/95 border-white/10 text-white max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl">Add New Scene</DialogTitle>
+            <DialogDescription className="text-white/60">
+              Create a new scene with narration and image. Media will be generated automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-text" className="text-white/80">Narration Text</Label>
+              <Textarea
+                id="new-text"
+                value={newSceneText}
+                onChange={(e) => setNewSceneText(e.target.value)}
+                placeholder="Enter the narration text..."
+                className="min-h-[120px] bg-white/5 border-white/10 text-white"
+                data-testid="input-new-scene-text"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-image-prompt" className="text-white/80">Image Prompt</Label>
+              <Textarea
+                id="new-image-prompt"
+                value={newSceneImagePrompt}
+                onChange={(e) => setNewSceneImagePrompt(e.target.value)}
+                placeholder="Describe the image to generate..."
+                className="min-h-[100px] bg-white/5 border-white/10 text-white"
+                data-testid="input-new-scene-image-prompt"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setShowAddScene(false);
+                setNewSceneText("");
+                setNewSceneImagePrompt("");
+              }}
+              className="text-white/60"
+              data-testid="button-cancel-add"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAddScene}
+              disabled={addSceneMutation.isPending || !newSceneText || !newSceneImagePrompt}
+              className="bg-gradient-to-r from-purple-500 to-blue-500 text-white"
+              data-testid="button-confirm-add"
+            >
+              {addSceneMutation.isPending ? "Adding..." : "Add Scene"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

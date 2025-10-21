@@ -98,3 +98,27 @@ export async function deleteScene(sceneId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export async function updateScene(sceneId: string, updates: { text?: string; imagePrompt?: string }): Promise<void> {
+  await fetchJson<{ success: boolean }>(`/api/scenes/${sceneId}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export async function addScene(projectId: string, data: { text: string; imagePrompt: string }): Promise<{ scene: Scene }> {
+  return await fetchJson<{ scene: Scene }>(`/api/projects/${projectId}/scenes`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+}
+
+export async function listProjects(): Promise<{ projects: VideoProject[] }> {
+  return await fetchJson<{ projects: VideoProject[] }>("/api/projects");
+}
+
+export async function deleteProject(projectId: string): Promise<void> {
+  await fetchJson<{ success: boolean }>(`/api/projects/${projectId}`, {
+    method: "DELETE",
+  });
+}
