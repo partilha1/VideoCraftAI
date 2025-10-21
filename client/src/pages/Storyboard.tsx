@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -73,6 +73,10 @@ export default function Storyboard() {
   const [showAddScene, setShowAddScene] = useState(false);
   const [newSceneText, setNewSceneText] = useState("");
   const [newSceneImagePrompt, setNewSceneImagePrompt] = useState("");
+  
+  // Track which media is currently being generated (prevent duplicates)
+  const generatingImages = useRef<Set<string>>(new Set());
+  const generatingAudio = useRef<Set<string>>(new Set());
 
   const { data: projectData, isLoading } = useQuery<ProjectData>({
     queryKey: ["/api/projects", id],
@@ -133,14 +137,18 @@ export default function Storyboard() {
   const generateImageMutation = useMutation({
     mutationFn: ({ sceneId, imagePrompt, aspectRatio }: { sceneId: string; imagePrompt: string; aspectRatio: string }) =>
       api.generateSceneImage(sceneId, imagePrompt, aspectRatio),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      // Remove from generating set to allow future regeneration
+      generatingImages.current.delete(variables.sceneId);
       toast({
         title: "Image Generated",
         description: "Scene image generated successfully.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: any, variables) => {
+      // Remove from generating set to allow retry
+      generatingImages.current.delete(variables.sceneId);
       toast({
         title: "Error",
         description: error.message || "Failed to generate image",
@@ -152,14 +160,18 @@ export default function Storyboard() {
   const generateAudioMutation = useMutation({
     mutationFn: ({ sceneId, text, voice }: { sceneId: string; text: string; voice: string }) =>
       api.generateSceneAudio(sceneId, text, voice),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      // Remove from generating set to allow future regeneration
+      generatingAudio.current.delete(variables.sceneId);
       toast({
         title: "Audio Generated",
         description: "Scene audio generated successfully.",
       });
     },
-    onError: (error: any) => {
+    onError: (error: any, variables) => {
+      // Remove from generating set to allow retry
+      generatingAudio.current.delete(variables.sceneId);
       toast({
         title: "Error",
         description: error.message || "Failed to generate audio",
@@ -199,22 +211,11 @@ export default function Storyboard() {
       
       toast({
         title: "Scene Added",
-        description: "New scene added successfully. Generating media...",
+        description: "New scene added successfully. Media will generate automatically...",
       });
-
-      // Generate image and audio for the new scene
-      if (projectData && response.scene) {
-        generateImageMutation.mutate({
-          sceneId: response.scene.id,
-          imagePrompt: response.scene.imagePrompt || "",
-          aspectRatio: projectData.project.aspectRatio,
-        });
-        generateAudioMutation.mutate({
-          sceneId: response.scene.id,
-          text: response.scene.text,
-          voice: projectData.project.avatar,
-        });
-      }
+      
+      // Note: Media generation handled automatically by useEffect
+      // No need to trigger manually here - prevents duplicates
     },
     onError: (error: any) => {
       toast({
@@ -224,6 +225,39 @@ export default function Storyboard() {
       });
     },
   });
+
+  // Auto-generate missing media when project loads
+  useEffect(() => {
+    if (!projectData) return;
+    
+    const { project, scenes } = projectData;
+    
+    // Find scenes that need media generation
+    scenes.forEach((scene) => {
+      const needsImage = !scene.imageUrl && scene.imagePrompt && !generatingImages.current.has(scene.id);
+      const needsAudio = !scene.audioUrl && scene.text && !generatingAudio.current.has(scene.id);
+      
+      if (needsImage) {
+        console.log(`Auto-generating image for scene ${scene.id}`);
+        generatingImages.current.add(scene.id);
+        generateImageMutation.mutate({
+          sceneId: scene.id,
+          imagePrompt: scene.imagePrompt || "",
+          aspectRatio: project.aspectRatio,
+        });
+      }
+      
+      if (needsAudio) {
+        console.log(`Auto-generating audio for scene ${scene.id}`);
+        generatingAudio.current.add(scene.id);
+        generateAudioMutation.mutate({
+          sceneId: scene.id,
+          text: scene.text,
+          voice: project.avatar,
+        });
+      }
+    });
+  }, [projectData]);
 
   if (isLoading) {
     return (

@@ -64,23 +64,7 @@ export default function Create() {
         description: `Created ${data.scenes.length} scenes. Redirecting to editor...`,
       });
       
-      // Start media generation in background
-      data.scenes.forEach((scene) => {
-        if (scene.imagePrompt) {
-          generateImageMutation.mutate({
-            sceneId: scene.id,
-            imagePrompt: scene.imagePrompt,
-            aspectRatio,
-          });
-        }
-        generateAudioMutation.mutate({
-          sceneId: scene.id,
-          text: scene.text,
-          voice: avatar,
-        });
-      });
-      
-      // Redirect to storyboard page
+      // Redirect to storyboard page (media generation happens automatically there)
       setTimeout(() => {
         navigate(`/storyboard/${data.project.id}`);
       }, 1000);
