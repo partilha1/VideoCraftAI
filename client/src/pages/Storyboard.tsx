@@ -286,12 +286,12 @@ export default function Storyboard() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => navigate("/")}
+              onClick={() => navigate("/projects")}
               className="text-white/70 hover:text-white"
               data-testid="button-back"
             >
               <ChevronLeft className="w-4 h-4 mr-1" />
-              Back to videos
+              Back to projects
             </Button>
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-purple-400" />

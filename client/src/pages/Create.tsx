@@ -7,7 +7,7 @@ import { SceneCard } from "@/components/SceneCard";
 import { VideoPreview } from "@/components/VideoPreview";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Sparkles, Play, Zap } from "lucide-react";
+import { Sparkles, Play, Zap, FolderOpen } from "lucide-react";
 import * as api from "@/lib/api";
 
 type Language = "en" | "es" | "pt" | "fr";
@@ -246,6 +246,16 @@ export default function Create() {
             </div>
             <h1 className="text-xl font-bold">AI Video Generator</h1>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/projects")}
+            className="gap-2"
+            data-testid="button-view-projects"
+          >
+            <FolderOpen className="h-4 w-4" />
+            View Projects
+          </Button>
         </div>
       </header>
 
