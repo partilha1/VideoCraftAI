@@ -194,6 +194,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           scenes,
           aspectRatio: project.aspectRatio,
           outputPath,
+          backgroundMusicUrl: project.backgroundMusicUrl,
+          backgroundMusicVolume: project.backgroundMusicVolume,
         });
 
         // Verify the video file exists

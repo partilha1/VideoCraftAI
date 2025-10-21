@@ -8,15 +8,17 @@ interface RenderVideoParams {
   scenes: Scene[];
   aspectRatio: string;
   outputPath: string;
+  backgroundMusicUrl?: string | null;
+  backgroundMusicVolume?: number;
 }
 
-export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVideoParams): Promise<string> {
+export async function renderVideo({ scenes, aspectRatio, outputPath, backgroundMusicUrl, backgroundMusicVolume = 20 }: RenderVideoParams): Promise<string> {
   try {
     // Get aspect ratio dimensions
     const dimensions = getAspectRatioDimensions(aspectRatio);
     
-    // Convert relative URLs to absolute file paths for server-side rendering
-    // Remotion running in headless chrome needs file:// URLs or absolute paths
+    // Convert relative URLs to data URLs for server-side rendering
+    // Remotion running in headless chrome needs data URLs (not file://)
     const processedScenes = scenes.map(s => ({
       id: s.id,
       text: s.text,
@@ -24,6 +26,9 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
       audioUrl: s.audioUrl ? s.audioUrl : null, // Audio is data URL, keep as is
       duration: s.duration,
     }));
+
+    // Convert background music URL to data URL
+    const processedMusicUrl = backgroundMusicUrl ? convertToAbsolutePath(backgroundMusicUrl) : null;
     
     // Bundle the Remotion project - use index.tsx as entry point
     const bundleLocation = await bundle({
@@ -38,6 +43,8 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
       inputProps: {
         scenes: processedScenes,
         aspectRatio,
+        backgroundMusicUrl: processedMusicUrl,
+        backgroundMusicVolume,
       },
     });
 
@@ -58,6 +65,8 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
       inputProps: {
         scenes: processedScenes,
         aspectRatio,
+        backgroundMusicUrl: processedMusicUrl,
+        backgroundMusicVolume,
       },
     });
 
@@ -70,7 +79,7 @@ export async function renderVideo({ scenes, aspectRatio, outputPath }: RenderVid
 
 // Convert relative URL to data URL for server-side rendering
 // Remotion in headless chrome cannot load file:// URLs due to security restrictions
-// So we read the image file and convert it to a base64 data URL
+// So we read the file and convert it to a base64 data URL
 function convertToAbsolutePath(url: string): string {
   // If it's already a data URL or HTTP URL, return as is
   if (url.startsWith('data:') || url.startsWith('http')) {
@@ -95,6 +104,31 @@ function convertToAbsolutePath(url: string): string {
       return `data:${mimeType};base64,${base64Image}`;
     } catch (error) {
       console.error(`Error converting image to data URL: ${url}`, error);
+      return url; // Return original if conversion fails
+    }
+  }
+  
+  // Convert /music/filename.mp3 to data URL
+  if (url.startsWith('/music/')) {
+    try {
+      const filename = url.replace('/music/', '');
+      const absolutePath = path.join(process.cwd(), 'music', filename);
+      
+      // Read the file as base64
+      const audioBuffer = readFileSync(absolutePath);
+      const base64Audio = audioBuffer.toString('base64');
+      
+      // Determine mime type based on extension
+      const ext = path.extname(filename).toLowerCase();
+      let mimeType = 'audio/mpeg'; // default to mp3
+      if (ext === '.mp3') mimeType = 'audio/mpeg';
+      else if (ext === '.wav') mimeType = 'audio/wav';
+      else if (ext === '.ogg') mimeType = 'audio/ogg';
+      
+      // Return as data URL
+      return `data:${mimeType};base64,${base64Audio}`;
+    } catch (error) {
+      console.error(`Error converting audio to data URL: ${url}`, error);
       return url; // Return original if conversion fails
     }
   }

@@ -11,9 +11,11 @@ interface Scene {
 export interface VideoCompositionProps {
   scenes: Scene[];
   aspectRatio: string;
+  backgroundMusicUrl?: string | null;
+  backgroundMusicVolume?: number;
 }
 
-export const VideoComposition = ({ scenes, aspectRatio }: VideoCompositionProps) => {
+export const VideoComposition = ({ scenes, aspectRatio, backgroundMusicUrl, backgroundMusicVolume = 20 }: VideoCompositionProps) => {
   let currentFrame = 0;
 
   return (
@@ -38,6 +40,15 @@ export const VideoComposition = ({ scenes, aspectRatio }: VideoCompositionProps)
           </Sequence>
         );
       })}
+      
+      {/* Background music - loops throughout the entire video */}
+      {backgroundMusicUrl && (
+        <Audio 
+          src={backgroundMusicUrl} 
+          volume={backgroundMusicVolume / 100}
+          loop
+        />
+      )}
     </AbsoluteFill>
   );
 };
