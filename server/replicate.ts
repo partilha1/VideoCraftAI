@@ -45,7 +45,7 @@ export async function generateImage(
     );
 
     console.log(`   Replicate response type: ${typeof output}`);
-    console.log(`   Replicate is ReadableStream: ${output instanceof ReadableStream}`);
+    console.log(`   Has getReader method: ${typeof (output as any)?.getReader === 'function'}`);
 
     // Handle different output formats
     if (typeof output === "string") {
@@ -54,10 +54,10 @@ export async function generateImage(
     } else if (Array.isArray(output) && output.length > 0) {
       console.log(`✅ Image generated successfully: ${output[0]}`);
       return output[0] as string;
-    } else if (output instanceof ReadableStream) {
+    } else if (typeof (output as any)?.getReader === 'function') {
       // Handle ReadableStream response
       console.log(`   Converting ReadableStream to URL...`);
-      const reader = output.getReader();
+      const reader = (output as any).getReader();
       const chunks: Uint8Array[] = [];
       
       while (true) {
