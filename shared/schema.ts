@@ -18,6 +18,8 @@ export const videoProjects = pgTable("video_projects", {
   tone: varchar("tone", { length: 20 }).notNull().default("professional"),
   splitByParagraph: integer("split_by_paragraph").notNull().default(1),
   status: varchar("status", { length: 20 }).notNull().default("draft"),
+  backgroundMusicUrl: text("background_music_url"),
+  backgroundMusicVolume: integer("background_music_volume").notNull().default(20),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
