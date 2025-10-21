@@ -45,15 +45,49 @@ export async function generateImage(
     );
 
     console.log(`   Replicate response type: ${typeof output}`);
-    console.log(`   Replicate response:`, output);
+    console.log(`   Replicate is ReadableStream: ${output instanceof ReadableStream}`);
 
-    // Output is a URL to the generated image
+    // Handle different output formats
     if (typeof output === "string") {
       console.log(`✅ Image generated successfully: ${output}`);
       return output;
     } else if (Array.isArray(output) && output.length > 0) {
       console.log(`✅ Image generated successfully: ${output[0]}`);
       return output[0] as string;
+    } else if (output instanceof ReadableStream) {
+      // Handle ReadableStream response
+      console.log(`   Converting ReadableStream to URL...`);
+      const reader = output.getReader();
+      const chunks: Uint8Array[] = [];
+      
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+      }
+      
+      const result = new TextDecoder().decode(Buffer.concat(chunks));
+      console.log(`   Stream decoded result:`, result);
+      
+      // Try to parse as URL or extract URL from result
+      if (result.startsWith("http")) {
+        console.log(`✅ Image URL from stream: ${result}`);
+        return result.trim();
+      }
+      
+      // Try to parse as JSON
+      try {
+        const parsed = JSON.parse(result);
+        if (parsed.output) {
+          console.log(`✅ Image URL from parsed JSON: ${parsed.output}`);
+          return parsed.output;
+        }
+      } catch (e) {
+        console.error(`   Failed to parse stream result as JSON`);
+      }
+      
+      console.error(`❌ Could not extract URL from stream:`, result.substring(0, 200));
+      throw new Error("Could not extract image URL from ReadableStream");
     }
 
     console.error(`❌ Unexpected output format from Replicate:`, output);
