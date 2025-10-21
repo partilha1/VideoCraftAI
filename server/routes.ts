@@ -302,6 +302,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Upload background music for project
+  app.post("/api/projects/:id/music", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { musicFile, volume } = req.body;
+
+      if (!musicFile || !musicFile.startsWith('data:audio/')) {
+        return res.status(400).json({ error: "Valid audio file (base64 data URL) is required" });
+      }
+
+      // Save music file to disk
+      const musicDir = path.join(process.cwd(), "music");
+      if (!fs.existsSync(musicDir)) {
+        fs.mkdirSync(musicDir, { recursive: true });
+      }
+
+      // Extract base64 data
+      const matches = musicFile.match(/^data:audio\/([\w+]+);base64,(.+)$/);
+      if (!matches) {
+        return res.status(400).json({ error: "Invalid audio file format" });
+      }
+
+      const ext = matches[1] === 'mpeg' ? 'mp3' : matches[1];
+      const base64Data = matches[2];
+      const buffer = Buffer.from(base64Data, 'base64');
+
+      // Generate unique filename
+      const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.${ext}`;
+      const filepath = path.join(musicDir, filename);
+      
+      fs.writeFileSync(filepath, buffer);
+
+      const musicUrl = `/music/${filename}`;
+      
+      // Update project with music URL and volume
+      await storage.updateVideoProjectMusic(id, musicUrl, volume);
+
+      res.json({ musicUrl });
+    } catch (error: any) {
+      console.error("Error uploading music:", error);
+      res.status(500).json({ error: error.message || "Failed to upload music" });
+    }
+  });
+
+  // Remove background music from project
+  app.delete("/api/projects/:id/music", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await storage.updateVideoProjectMusic(id, null);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error removing music:", error);
+      res.status(500).json({ error: error.message || "Failed to remove music" });
+    }
+  });
+
+  // Update background music volume
+  app.patch("/api/projects/:id/music/volume", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { volume } = req.body;
+
+      if (volume === undefined || volume < 0 || volume > 100) {
+        return res.status(400).json({ error: "Volume must be between 0 and 100" });
+      }
+
+      const project = await storage.getVideoProject(id);
+      if (!project || !project.backgroundMusicUrl) {
+        return res.status(404).json({ error: "Project or background music not found" });
+      }
+
+      await storage.updateVideoProjectMusic(id, project.backgroundMusicUrl, volume);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error updating music volume:", error);
+      res.status(500).json({ error: error.message || "Failed to update music volume" });
+    }
+  });
+
+  // Serve music files
+  const musicPath = path.join(process.cwd(), "music");
+  if (!fs.existsSync(musicPath)) {
+    fs.mkdirSync(musicPath, { recursive: true });
+  }
+  app.use("/music", async (req, res, next) => {
+    const express = await import("express");
+    express.static(musicPath)(req, res, next);
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
