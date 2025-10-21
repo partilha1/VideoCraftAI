@@ -10,6 +10,7 @@ export interface IStorage {
   getVideoProject(id: string): Promise<VideoProject | undefined>;
   listVideoProjects(): Promise<VideoProject[]>;
   updateVideoProjectStatus(id: string, status: string): Promise<void>;
+  updateVideoProjectMusic(id: string, backgroundMusicUrl: string | null, volume?: number): Promise<void>;
   deleteVideoProject(id: string): Promise<void>;
   
   createScene(scene: InsertScene): Promise<Scene>;
@@ -59,6 +60,8 @@ export class MemStorage implements IStorage {
       tone: insertProject.tone || "professional",
       splitByParagraph: insertProject.splitByParagraph ?? 1,
       status: insertProject.status || "draft",
+      backgroundMusicUrl: insertProject.backgroundMusicUrl ?? null,
+      backgroundMusicVolume: insertProject.backgroundMusicVolume ?? 20,
       createdAt: new Date(),
     };
     this.videoProjects.set(id, project);
@@ -78,6 +81,17 @@ export class MemStorage implements IStorage {
     const project = this.videoProjects.get(id);
     if (project) {
       this.videoProjects.set(id, { ...project, status });
+    }
+  }
+
+  async updateVideoProjectMusic(id: string, backgroundMusicUrl: string | null, volume?: number): Promise<void> {
+    const project = this.videoProjects.get(id);
+    if (project) {
+      const updates: Partial<VideoProject> = { backgroundMusicUrl };
+      if (volume !== undefined) {
+        updates.backgroundMusicVolume = volume;
+      }
+      this.videoProjects.set(id, { ...project, ...updates });
     }
   }
 
