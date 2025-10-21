@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { improvePrompt, generateScenes, generateImage, generateSpeech } from "./openai";
+import { improvePrompt, generateScenes } from "./gemini";
+import { generateAudio } from "./elevenlabs";
+import { generateImage } from "./replicate";
 import { renderVideo } from "./video";
 import { insertVideoProjectSchema, insertSceneSchema } from "@shared/schema";
 import { z } from "zod";
@@ -38,9 +40,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate scenes using AI
       const sceneData = await generateScenes(
         projectData.prompt,
-        projectData.splitByParagraph === 1,
+        projectData.language || "en",
         projectData.tone || "professional",
-        projectData.language || "en"
+        projectData.splitByParagraph === 1
       );
 
       // Create scenes in storage
@@ -116,13 +118,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Text is required" });
       }
 
-      const audioBuffer = await generateSpeech(text, voice || "alloy");
+      const audioBuffer = await generateAudio(text, voice || "luna");
       
-      // For now, convert to base64 data URL (in production, upload to storage)
-      const audioDataUrl = `data:audio/mpeg;base64,${audioBuffer.toString("base64")}`;
-      await storage.updateSceneAudio(id, audioDataUrl);
+      // Convert to base64 data URL
+      const audioDataUrl = audioBuffer.length > 0 
+        ? `data:audio/mpeg;base64,${audioBuffer.toString("base64")}`
+        : "";
+      
+      if (audioDataUrl) {
+        await storage.updateSceneAudio(id, audioDataUrl);
+      }
 
-      res.json({ audioUrl: audioDataUrl });
+      res.json({ audioUrl: audioDataUrl || null });
     } catch (error: any) {
       console.error("Error generating audio:", error);
       res.status(500).json({ error: error.message || "Failed to generate audio" });
