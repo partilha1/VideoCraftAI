@@ -1,4 +1,6 @@
 import Replicate from "replicate";
+import { writeFile, mkdir } from "fs/promises";
+import path from "path";
 
 if (!process.env.REPLICATE_API_TOKEN) {
   console.warn("⚠️  REPLICATE_API_TOKEN not found in environment variables");
@@ -55,8 +57,8 @@ export async function generateImage(
       console.log(`✅ Image generated successfully: ${output[0]}`);
       return output[0] as string;
     } else if (typeof (output as any)?.getReader === 'function') {
-      // Handle ReadableStream response
-      console.log(`   Converting ReadableStream to URL...`);
+      // Handle ReadableStream response - Replicate returns image bytes directly
+      console.log(`   Converting ReadableStream to image file...`);
       const reader = (output as any).getReader();
       const chunks: Uint8Array[] = [];
       
@@ -66,28 +68,23 @@ export async function generateImage(
         chunks.push(value);
       }
       
-      const result = new TextDecoder().decode(Buffer.concat(chunks));
-      console.log(`   Stream decoded result:`, result);
+      const imageBuffer = Buffer.concat(chunks);
+      console.log(`   Image buffer size: ${imageBuffer.length} bytes`);
       
-      // Try to parse as URL or extract URL from result
-      if (result.startsWith("http")) {
-        console.log(`✅ Image URL from stream: ${result}`);
-        return result.trim();
-      }
+      // Save image to local file system
+      const imagesDir = path.join(process.cwd(), "images");
+      await mkdir(imagesDir, { recursive: true });
       
-      // Try to parse as JSON
-      try {
-        const parsed = JSON.parse(result);
-        if (parsed.output) {
-          console.log(`✅ Image URL from parsed JSON: ${parsed.output}`);
-          return parsed.output;
-        }
-      } catch (e) {
-        console.error(`   Failed to parse stream result as JSON`);
-      }
+      const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`;
+      const filepath = path.join(imagesDir, filename);
       
-      console.error(`❌ Could not extract URL from stream:`, result.substring(0, 200));
-      throw new Error("Could not extract image URL from ReadableStream");
+      await writeFile(filepath, imageBuffer);
+      console.log(`✅ Image saved to: ${filepath}`);
+      
+      // Return relative path that can be served by Express
+      const relativePath = `/images/${filename}`;
+      console.log(`✅ Image URL: ${relativePath}`);
+      return relativePath;
     }
 
     console.error(`❌ Unexpected output format from Replicate:`, output);
