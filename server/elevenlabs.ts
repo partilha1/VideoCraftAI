@@ -1,5 +1,9 @@
 import { ElevenLabsClient } from "elevenlabs";
 
+if (!process.env.ELEVENLABS_API_KEY) {
+  console.warn("⚠️  ELEVENLABS_API_KEY not found in environment variables");
+}
+
 const client = new ElevenLabsClient({
   apiKey: process.env.ELEVENLABS_API_KEY || "",
 });
@@ -45,6 +49,11 @@ export async function generateAudio(
     return Buffer.concat(chunks);
   } catch (error: any) {
     console.error("Error generating audio:", error);
-    throw new Error("Failed to generate audio");
+    console.error("Error details:", {
+      message: error.message,
+      status: error.statusCode || error.status,
+      voice: avatar
+    });
+    throw new Error(`Failed to generate audio: ${error.message || 'Unknown error'}`);
   }
 }

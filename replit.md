@@ -6,20 +6,23 @@ A complete AI-powered video generation system that creates professional videos f
 
 ### Core Functionality
 - **Text-to-Video Generation**: Convert text prompts into complete video projects
-- **AI Scene Generation**: Automatically split content into scenes with GPT-5
+- **AI Scene Generation**: Automatically split content into scenes with Gemini 2.5
 - **Prompt Improvement**: Enhance prompts using AI for better results
 - **Multi-language Support**: English, Español, Português, and Français
 - **AI Voice Narration**: 6 avatar voices with different personalities (Luna, Harper, Miles, Rhea, Zen, None)
 - **Narration Tones**: Professional, Friendly, Motivational, Educational, Casual, Academic
 - **Multiple Aspect Ratios**: 16:9, 9:16, 1:1, 4:3, 3:4
-- **AI Image Generation**: DALL-E powered scene images
-- **Text-to-Speech**: OpenAI TTS with voice mapping
+- **AI Image Generation**: Flux 1.1 Pro via Replicate for high-quality images
+- **Text-to-Speech**: ElevenLabs multilingual voices with natural-sounding narration
 - **Video Rendering**: Remotion-based MP4 export
 
 ### Technical Stack
 - **Frontend**: React + TypeScript, Tailwind CSS, shadcn/ui
 - **Backend**: Express.js, Node.js
-- **AI Services**: OpenAI GPT-5, DALL-E 3, TTS-1
+- **AI Services**: 
+  - Google Gemini 2.5 Pro/Flash for text generation
+  - Replicate (Flux 1.1 Pro) for image generation
+  - ElevenLabs for text-to-speech narration
 - **Video**: Remotion for composition and rendering
 - **State Management**: React Query, Zustand
 - **Storage**: In-memory storage (MemStorage)
@@ -47,7 +50,9 @@ A complete AI-powered video generation system that creates professional videos f
 ├── server/
 │   ├── routes.ts              # API endpoints
 │   ├── storage.ts             # Data storage layer
-│   ├── openai.ts              # OpenAI integration
+│   ├── gemini.ts              # Gemini AI integration
+│   ├── replicate.ts           # Replicate image generation
+│   ├── elevenlabs.ts          # ElevenLabs TTS integration
 │   └── video.ts               # Remotion rendering
 ├── shared/
 │   └── schema.ts              # Shared types and schemas
@@ -91,24 +96,27 @@ Delete a scene
 ## Environment Variables
 
 Required secrets:
-- `OPENAI_API_KEY`: OpenAI API key for GPT-5, DALL-E, and TTS
+- `GEMINI_API_KEY`: Google Gemini API key for text generation (https://aistudio.google.com/apikey)
+- `ELEVENLABS_API_KEY`: ElevenLabs API key for text-to-speech (https://elevenlabs.io/app/settings/api-keys)
+- `REPLICATE_API_TOKEN`: Replicate API token for image generation (https://replicate.com/account/api-tokens)
 
 ## Development
 
-The application uses a design-first approach with:
-- Dark mode primary theme with purple accent
-- Modern SaaS application aesthetic
-- Clean, professional UI components
-- Responsive layout
+The application uses a modern, premium design with:
+- **Glassmorphism**: Backdrop blur effects on all panels
+- **Vibrant Gradients**: Purple → Blue → Cyan color scheme
+- **Modern SaaS Aesthetic**: Inspired by Runway ML and Canva
+- **Dark Mode Primary**: Rich dark backgrounds with colorful accents
+- **Responsive Layout**: Works on all screen sizes
 
 ## Video Generation Workflow
 
 1. **User Input**: Enter prompt (20-2500 characters)
-2. **Optional AI Improvement**: Enhance prompt with GPT-5
-3. **Scene Generation**: AI splits content into scenes
+2. **Optional AI Improvement**: Enhance prompt with Gemini
+3. **Scene Generation**: AI splits content into scenes with narration text and image prompts
 4. **Media Generation**: 
-   - Images generated via DALL-E
-   - Audio narration via OpenAI TTS
+   - Images generated via Replicate (Flux 1.1 Pro)
+   - Audio narration via ElevenLabs multilingual TTS
 5. **Video Rendering**: Remotion composes final MP4
 6. **Download**: Export video file
 
@@ -126,6 +134,9 @@ The application uses a design-first approach with:
 
 - Uses in-memory storage (data resets on server restart)
 - Audio stored as base64 data URLs
-- Images retrieved from OpenAI (temporary URLs)
+- Images retrieved from Replicate (temporary URLs, 1 hour expiry)
 - Video rendering happens server-side with Remotion
-- All AI features require valid OPENAI_API_KEY
+- All AI features require valid API keys (GEMINI_API_KEY, ELEVENLABS_API_KEY, REPLICATE_API_TOKEN)
+- Gemini 2.5 Pro/Flash used for scene generation with JSON output
+- ElevenLabs uses multilingual v2 model for natural-sounding narration
+- Flux 1.1 Pro generates high-quality images matching specified aspect ratios

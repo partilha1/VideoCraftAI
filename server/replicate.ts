@@ -1,5 +1,9 @@
 import Replicate from "replicate";
 
+if (!process.env.REPLICATE_API_TOKEN) {
+  console.warn("⚠️  REPLICATE_API_TOKEN not found in environment variables");
+}
+
 const replicate = new Replicate({
   auth: process.env.REPLICATE_API_TOKEN || "",
 });
@@ -45,6 +49,11 @@ export async function generateImage(
     throw new Error("No image URL returned from Replicate");
   } catch (error: any) {
     console.error("Error generating image:", error);
-    throw new Error("Failed to generate image");
+    console.error("Error details:", {
+      message: error.message,
+      status: error.status,
+      aspectRatio: aspectRatio
+    });
+    throw new Error(`Failed to generate image: ${error.message || 'Unknown error'}`);
   }
 }

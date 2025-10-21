@@ -1,5 +1,9 @@
 import { GoogleGenAI } from "@google/genai";
 
+if (!process.env.GEMINI_API_KEY) {
+  console.warn("⚠️  GEMINI_API_KEY not found in environment variables");
+}
+
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 export async function improvePrompt(prompt: string): Promise<string> {
@@ -22,7 +26,12 @@ export async function improvePrompt(prompt: string): Promise<string> {
     return improvedPrompt;
   } catch (error: any) {
     console.error("Error improving prompt:", error);
-    throw new Error("Failed to improve prompt");
+    console.error("Error details:", {
+      message: error.message,
+      status: error.status,
+      type: error.type
+    });
+    throw new Error(`Failed to improve prompt: ${error.message || 'Unknown error'}`);
   }
 }
 
@@ -99,6 +108,11 @@ Respond ONLY with valid JSON in this exact format:
     return data.scenes;
   } catch (error: any) {
     console.error("Error generating scenes:", error);
-    throw new Error("Failed to generate scenes");
+    console.error("Error details:", {
+      message: error.message,
+      status: error.status,
+      type: error.type
+    });
+    throw new Error(`Failed to generate scenes: ${error.message || 'Unknown error'}`);
   }
 }
