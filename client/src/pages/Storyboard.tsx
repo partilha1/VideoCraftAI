@@ -12,7 +12,8 @@ import {
   Volume2,
   Trash2,
   Plus,
-  Edit
+  Edit,
+  Eye
 } from "lucide-react";
 import {
   Dialog,
@@ -25,6 +26,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import * as api from "@/lib/api";
 import { VideoPreview } from "@/components/VideoPreview";
+import { Player } from "@remotion/player";
+import { VideoComposition } from "@/remotion/VideoComposition";
 
 type Scene = {
   id: string;
@@ -58,6 +61,9 @@ export default function Storyboard() {
   const [selectedSceneIndex, setSelectedSceneIndex] = useState(0);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   
+  // Preview modal
+  const [showPreview, setShowPreview] = useState(false);
+  
   // Edit scene modal
   const [editingScene, setEditingScene] = useState<Scene | null>(null);
   const [editText, setEditText] = useState("");
@@ -77,9 +83,18 @@ export default function Storyboard() {
     mutationFn: (projectId: string) => api.renderVideo(projectId),
     onSuccess: (data) => {
       setVideoUrl(data.videoUrl);
+      
+      // Auto-download the video
+      const link = document.createElement('a');
+      link.href = data.videoUrl;
+      link.download = `video-${Date.now()}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
       toast({
         title: "Video Ready!",
-        description: "Your video has been generated successfully.",
+        description: "Your video has been generated and downloaded successfully.",
       });
     },
     onError: (error: any) => {
@@ -229,6 +244,23 @@ export default function Storyboard() {
   const { project, scenes } = projectData;
   const selectedScene = scenes[selectedSceneIndex];
 
+  // Calculate total video duration in frames (30 FPS)
+  const totalDurationInFrames = scenes.reduce((acc, scene) => acc + (scene.duration * 30), 0);
+
+  // Get video dimensions based on aspect ratio
+  const getVideoDimensions = (aspectRatio: string): { width: number; height: number } => {
+    const ratioMap: Record<string, { width: number; height: number }> = {
+      "16:9": { width: 1920, height: 1080 },
+      "9:16": { width: 1080, height: 1920 },
+      "1:1": { width: 1080, height: 1080 },
+      "4:3": { width: 1440, height: 1080 },
+      "3:4": { width: 1080, height: 1440 },
+    };
+    return ratioMap[aspectRatio] || { width: 1920, height: 1080 };
+  };
+
+  const dimensions = getVideoDimensions(project.aspectRatio);
+
   const handleRenderVideo = () => {
     if (id) {
       renderVideoMutation.mutate(id);
@@ -306,13 +338,26 @@ export default function Storyboard() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => setShowPreview(true)}
+              className="border-purple-500/50 text-purple-300 hover:bg-purple-500/20 hover:text-purple-200"
+              data-testid="button-preview"
+            >
+              <Eye className="w-4 h-4 mr-2" />
+              Preview Video
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleRenderVideo}
               disabled={renderVideoMutation.isPending}
               className="bg-gradient-to-r from-amber-500 to-orange-500 border-0 text-white hover:from-amber-600 hover:to-orange-600"
               data-testid="button-export"
             >
               {renderVideoMutation.isPending ? (
-                "Rendering..."
+                <>
+                  <div className="w-4 h-4 mr-2 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  Rendering...
+                </>
               ) : (
                 <>
                   <Download className="w-4 h-4 mr-2" />
@@ -636,6 +681,78 @@ export default function Storyboard() {
               data-testid="button-confirm-add"
             >
               {addSceneMutation.isPending ? "Adding..." : "Add Scene"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Video Modal */}
+      <Dialog open={showPreview} onOpenChange={setShowPreview}>
+        <DialogContent className="bg-slate-900/95 border-white/10 text-white max-w-6xl">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2">
+              <Play className="w-5 h-5 text-purple-400" />
+              Video Preview
+            </DialogTitle>
+            <DialogDescription className="text-white/60">
+              Preview your complete video with all scenes. Total duration: {Math.round(totalDurationInFrames / 30)}s
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="flex justify-center items-center bg-black rounded-lg overflow-hidden">
+              <Player
+                component={VideoComposition}
+                inputProps={{
+                  scenes: scenes.map(scene => ({
+                    id: scene.id,
+                    text: scene.text,
+                    imageUrl: scene.imageUrl,
+                    audioUrl: scene.audioUrl,
+                    duration: scene.duration,
+                  })),
+                  aspectRatio: project.aspectRatio,
+                }}
+                durationInFrames={totalDurationInFrames}
+                fps={30}
+                compositionWidth={dimensions.width}
+                compositionHeight={dimensions.height}
+                style={{
+                  width: '100%',
+                  maxHeight: '70vh',
+                }}
+                controls
+                loop
+                data-testid="video-player-preview"
+              />
+            </div>
+            <div className="mt-4 flex items-center justify-between text-sm text-white/60">
+              <div>
+                Aspect Ratio: {project.aspectRatio} • Resolution: {dimensions.width}x{dimensions.height}
+              </div>
+              <div>
+                {scenes.length} scenes
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <Button
+              variant="ghost"
+              onClick={() => setShowPreview(false)}
+              className="text-white/60"
+              data-testid="button-close-preview"
+            >
+              Close
+            </Button>
+            <Button
+              onClick={() => {
+                setShowPreview(false);
+                handleRenderVideo();
+              }}
+              className="bg-gradient-to-r from-amber-500 to-orange-500 text-white"
+              data-testid="button-export-from-preview"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Export This Video
             </Button>
           </div>
         </DialogContent>

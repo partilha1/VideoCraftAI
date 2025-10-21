@@ -1,7 +1,7 @@
 import { Composition } from "remotion";
 import { VideoComposition, type VideoCompositionProps } from "./VideoComposition";
 
-export const RemotionRoot = () => {
+export const RemotionRoot: React.FC = () => {
   // Default composition - actual data will be passed via props
   const defaultScenes = [
     {
