@@ -87,6 +87,12 @@ export async function generateSceneAudio(sceneId: string, text: string, voice: s
   });
 }
 
+export async function renderVideo(projectId: string): Promise<{ videoUrl: string }> {
+  return await fetchJson<{ videoUrl: string }>(`/api/projects/${projectId}/render`, {
+    method: "POST",
+  });
+}
+
 export async function deleteScene(sceneId: string): Promise<void> {
   await fetchJson<{ success: boolean }>(`/api/scenes/${sceneId}`, {
     method: "DELETE",

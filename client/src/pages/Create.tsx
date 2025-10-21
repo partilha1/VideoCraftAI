@@ -25,6 +25,7 @@ export default function Create() {
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>("16:9");
   const [tone, setTone] = useState<Tone>("professional");
   const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
 
   // Fetch project if we have one
   const { data: projectData } = useQuery<api.GenerateProjectResponse>({
@@ -54,6 +55,7 @@ export default function Create() {
     mutationFn: (data: api.GenerateProjectRequest) => api.generateProject(data),
     onSuccess: (data) => {
       setCurrentProjectId(data.project.id);
+      setVideoUrl(null);
       queryClient.setQueryData(["/api/projects", data.project.id], data);
       toast({
         title: "Scenes Generated",
@@ -94,6 +96,11 @@ export default function Create() {
     },
     onError: (error: any) => {
       console.error("Image generation error:", error);
+      toast({
+        title: "Image Generation Failed",
+        description: "Some images failed to generate. Try regenerating.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -106,6 +113,29 @@ export default function Create() {
     },
     onError: (error: any) => {
       console.error("Audio generation error:", error);
+      toast({
+        title: "Audio Generation Failed",
+        description: "Some audio failed to generate. Try regenerating.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const renderVideoMutation = useMutation({
+    mutationFn: (projectId: string) => api.renderVideo(projectId),
+    onSuccess: (data) => {
+      setVideoUrl(data.videoUrl);
+      toast({
+        title: "Video Rendered!",
+        description: "Your video is ready to download.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Render Failed",
+        description: error.message || "Failed to render video",
+        variant: "destructive",
+      });
     },
   });
 
@@ -154,6 +184,24 @@ export default function Create() {
     });
   };
 
+  const handleRenderVideo = () => {
+    if (!currentProjectId) return;
+    
+    const scenes = projectData?.scenes || [];
+    const allScenesReady = scenes.every(s => s.imageUrl && s.audioUrl);
+    
+    if (!allScenesReady) {
+      toast({
+        title: "Not Ready",
+        description: "Please wait for all scenes to finish generating media.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    renderVideoMutation.mutate(currentProjectId);
+  };
+
   const handleEditScene = (sceneId: string) => {
     console.log("Editing scene:", sceneId);
     toast({
@@ -167,14 +215,14 @@ export default function Create() {
   };
 
   const handleDownload = () => {
-    toast({
-      title: "Download",
-      description: "Video rendering and download coming soon!",
-    });
+    if (videoUrl) {
+      window.open(videoUrl, "_blank");
+    }
   };
 
   const scenes = projectData?.scenes || [];
   const isGenerating = generateProjectMutation.isPending;
+  const isRendering = renderVideoMutation.isPending;
   const isReady = scenes.length > 0 && !isGenerating;
 
   return (
@@ -231,8 +279,11 @@ export default function Create() {
                 aspectRatio={aspectRatio}
                 isGenerating={isGenerating}
                 isReady={isReady}
+                isRendering={isRendering}
+                videoUrl={videoUrl || undefined}
                 sceneCount={scenes.length}
                 onGenerate={handleGenerateVideo}
+                onRender={handleRenderVideo}
                 onDownload={handleDownload}
               />
 

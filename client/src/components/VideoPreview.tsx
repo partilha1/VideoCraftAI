@@ -1,14 +1,17 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Play, Download, Loader2 } from "lucide-react";
+import { Play, Download, Loader2, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 interface VideoPreviewProps {
   aspectRatio: string;
   isGenerating?: boolean;
   isReady?: boolean;
+  isRendering?: boolean;
+  videoUrl?: string;
   sceneCount?: number;
   onGenerate?: () => void;
+  onRender?: () => void;
   onDownload?: () => void;
 }
 
@@ -16,8 +19,11 @@ export function VideoPreview({
   aspectRatio,
   isGenerating = false,
   isReady = false,
+  isRendering = false,
+  videoUrl,
   sceneCount = 0,
   onGenerate,
+  onRender,
   onDownload,
 }: VideoPreviewProps) {
   const getAspectRatioClass = () => {
@@ -62,21 +68,37 @@ export function VideoPreview({
           {isGenerating && (
             <div className="text-center space-y-4 p-8">
               <Loader2 className="h-16 w-16 mx-auto text-primary animate-spin" />
-              <p className="text-sm font-medium">Generating your video...</p>
+              <p className="text-sm font-medium">Generating scenes and media...</p>
             </div>
           )}
 
-          {isReady && (
-            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
-              <Button
-                size="lg"
-                className="rounded-full"
-                data-testid="button-play-preview"
-              >
-                <Play className="h-6 w-6 mr-2" />
-                Play Preview
-              </Button>
+          {isRendering && (
+            <div className="text-center space-y-4 p-8">
+              <Loader2 className="h-16 w-16 mx-auto text-primary animate-spin" />
+              <p className="text-sm font-medium">Rendering your video...</p>
+              <p className="text-xs text-muted-foreground">This may take a few minutes</p>
             </div>
+          )}
+
+          {isReady && !isRendering && !videoUrl && (
+            <div className="absolute inset-0 bg-gradient-to-br from-purple-500/20 to-blue-500/20 flex items-center justify-center">
+              <div className="text-center space-y-4 p-8">
+                <Sparkles className="h-16 w-16 mx-auto text-primary" />
+                <p className="text-sm font-medium">Scenes ready!</p>
+                <p className="text-xs text-muted-foreground">Click render to create your video</p>
+              </div>
+            </div>
+          )}
+
+          {videoUrl && (
+            <video
+              src={videoUrl}
+              controls
+              className="w-full h-full"
+              data-testid="video-player"
+            >
+              Your browser does not support the video tag.
+            </video>
           )}
         </div>
       </Card>
@@ -93,7 +115,19 @@ export function VideoPreview({
         </Button>
       )}
 
-      {isReady && (
+      {isReady && !isRendering && !videoUrl && (
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={onRender}
+          data-testid="button-render-video"
+        >
+          <Play className="h-5 w-5 mr-2" />
+          Render Video
+        </Button>
+      )}
+
+      {videoUrl && !isRendering && (
         <Button
           className="w-full"
           size="lg"
@@ -108,19 +142,3 @@ export function VideoPreview({
     </div>
   );
 }
-
-const Sparkles = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
-    />
-  </svg>
-);

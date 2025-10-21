@@ -2,8 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { improvePrompt, generateScenes, generateImage, generateSpeech } from "./openai";
+import { renderVideo } from "./video";
 import { insertVideoProjectSchema, insertSceneSchema } from "@shared/schema";
 import { z } from "zod";
+import path from "path";
+import fs from "fs";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
@@ -124,6 +127,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error generating audio:", error);
       res.status(500).json({ error: error.message || "Failed to generate audio" });
     }
+  });
+
+  // Render video to MP4
+  app.post("/api/projects/:id/render", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const project = await storage.getVideoProject(id);
+      
+      if (!project) {
+        return res.status(404).json({ error: "Project not found" });
+      }
+
+      const scenes = await storage.getScenesByProject(id);
+      
+      // Ensure all scenes have media
+      const allScenesReady = scenes.every(s => s.imageUrl && s.audioUrl);
+      if (!allScenesReady) {
+        return res.status(400).json({ error: "Not all scenes have generated media" });
+      }
+
+      // Create output directory if it doesn't exist
+      const outputDir = path.join(process.cwd(), "videos");
+      if (!fs.existsSync(outputDir)) {
+        fs.mkdirSync(outputDir, { recursive: true });
+      }
+
+      const outputPath = path.join(outputDir, `${id}.mp4`);
+      
+      // Update project status to rendering
+      await storage.updateVideoProjectStatus(id, "rendering");
+      
+      try {
+        // Render the video
+        const videoPath = await renderVideo({
+          scenes,
+          aspectRatio: project.aspectRatio,
+          outputPath,
+        });
+
+        // Verify the video file exists
+        if (!fs.existsSync(videoPath)) {
+          throw new Error("Video file was not created");
+        }
+
+        // Update project status to completed
+        await storage.updateVideoProjectStatus(id, "completed");
+
+        res.json({ videoUrl: `/videos/${id}.mp4` });
+      } catch (renderError: any) {
+        // Update project status to failed
+        await storage.updateVideoProjectStatus(id, "failed");
+        throw renderError;
+      }
+    } catch (error: any) {
+      console.error("Error rendering video:", error);
+      res.status(500).json({ error: error.message || "Failed to render video" });
+    }
+  });
+
+  // Serve rendered videos
+  const videosPath = path.join(process.cwd(), "videos");
+  if (!fs.existsSync(videosPath)) {
+    fs.mkdirSync(videosPath, { recursive: true });
+  }
+  app.use("/videos", async (req, res, next) => {
+    const express = await import("express");
+    express.static(videosPath)(req, res, next);
   });
 
   // Delete a scene
