@@ -314,6 +314,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Valid audio file (base64 data URL) is required" });
       }
 
+      if (volume === undefined || volume < 0 || volume > 100) {
+        return res.status(400).json({ error: "Volume must be between 0 and 100" });
+      }
+
       // Save music file to disk
       const musicDir = path.join(process.cwd(), "music");
       if (!fs.existsSync(musicDir)) {
@@ -352,6 +356,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/projects/:id/music", async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // Get project to retrieve music URL before deleting
+      const project = await storage.getVideoProject(id);
+      if (project?.backgroundMusicUrl) {
+        // Delete the music file from disk
+        const musicFile = project.backgroundMusicUrl.replace('/music/', '');
+        const musicPath = path.join(process.cwd(), 'music', musicFile);
+        if (fs.existsSync(musicPath)) {
+          fs.unlinkSync(musicPath);
+        }
+      }
+      
       await storage.updateVideoProjectMusic(id, null);
       res.json({ success: true });
     } catch (error: any) {

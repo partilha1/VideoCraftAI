@@ -122,3 +122,23 @@ export async function deleteProject(projectId: string): Promise<void> {
     method: "DELETE",
   });
 }
+
+export async function uploadBackgroundMusic(projectId: string, musicFile: string, volume: number): Promise<{ musicUrl: string }> {
+  return await fetchJson<{ musicUrl: string }>(`/api/projects/${projectId}/music`, {
+    method: "POST",
+    body: JSON.stringify({ musicFile, volume }),
+  });
+}
+
+export async function removeBackgroundMusic(projectId: string): Promise<void> {
+  await fetchJson<{ success: boolean }>(`/api/projects/${projectId}/music`, {
+    method: "DELETE",
+  });
+}
+
+export async function updateMusicVolume(projectId: string, volume: number): Promise<void> {
+  await fetchJson<{ success: boolean }>(`/api/projects/${projectId}/music/volume`, {
+    method: "PATCH",
+    body: JSON.stringify({ volume }),
+  });
+}

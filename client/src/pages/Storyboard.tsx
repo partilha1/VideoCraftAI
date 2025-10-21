@@ -13,7 +13,10 @@ import {
   Trash2,
   Plus,
   Edit,
-  Eye
+  Eye,
+  Music,
+  Upload,
+  X
 } from "lucide-react";
 import {
   Dialog,
@@ -24,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Slider } from "@/components/ui/slider";
 import * as api from "@/lib/api";
 import { VideoPreview } from "@/components/VideoPreview";
 import { Player } from "@remotion/player";
@@ -49,6 +53,8 @@ type ProjectData = {
     aspectRatio: string;
     tone: string;
     status: string;
+    backgroundMusicUrl: string | null;
+    backgroundMusicVolume: number;
   };
   scenes: Scene[];
 };
@@ -73,6 +79,11 @@ export default function Storyboard() {
   const [showAddScene, setShowAddScene] = useState(false);
   const [newSceneText, setNewSceneText] = useState("");
   const [newSceneImagePrompt, setNewSceneImagePrompt] = useState("");
+  
+  // Background music modal
+  const [showMusicDialog, setShowMusicDialog] = useState(false);
+  const [musicVolume, setMusicVolume] = useState(20);
+  const musicInputRef = useRef<HTMLInputElement>(null);
   
   // Track which media is currently being generated (prevent duplicates)
   const generatingImages = useRef<Set<string>>(new Set());
@@ -295,6 +306,110 @@ export default function Storyboard() {
 
   const dimensions = getVideoDimensions(project.aspectRatio);
 
+  // Initialize music volume from project data
+  useEffect(() => {
+    if (projectData?.project) {
+      setMusicVolume(projectData.project.backgroundMusicVolume ?? 20);
+    }
+  }, [projectData]);
+
+  const uploadMusicMutation = useMutation({
+    mutationFn: ({ projectId, musicFile, volume }: { projectId: string; musicFile: string; volume: number }) =>
+      api.uploadBackgroundMusic(projectId, musicFile, volume),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      toast({
+        title: "Music Uploaded",
+        description: "Background music added successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to upload music",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const removeMusicMutation = useMutation({
+    mutationFn: (projectId: string) => api.removeBackgroundMusic(projectId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      toast({
+        title: "Music Removed",
+        description: "Background music removed successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove music",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updateVolumeMutation = useMutation({
+    mutationFn: ({ projectId, volume }: { projectId: string; volume: number }) =>
+      api.updateMusicVolume(projectId, volume),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      toast({
+        title: "Volume Updated",
+        description: "Music volume updated successfully.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update volume",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleMusicUpload = () => {
+    musicInputRef.current?.click();
+  };
+
+  const handleMusicFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !id || !projectData) return;
+
+    // Convert file to base64 data URL
+    const reader = new FileReader();
+    reader.onload = () => {
+      const base64 = reader.result as string;
+      uploadMusicMutation.mutate({
+        projectId: id,
+        musicFile: base64,
+        volume: musicVolume,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveMusic = () => {
+    if (id && projectData) {
+      removeMusicMutation.mutate(id);
+    }
+  };
+
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    setMusicVolume(newVolume);
+  };
+
+  const handleSaveVolume = () => {
+    if (id && projectData && projectData.project.backgroundMusicUrl) {
+      updateVolumeMutation.mutate({
+        projectId: id,
+        volume: musicVolume,
+      });
+    }
+  };
+
   const handleRenderVideo = () => {
     if (id) {
       renderVideoMutation.mutate(id);
@@ -369,6 +484,17 @@ export default function Storyboard() {
             <div className="text-sm text-white/60">
               {project.aspectRatio}
             </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMusicDialog(true)}
+              disabled={uploadMusicMutation.isPending || removeMusicMutation.isPending || updateVolumeMutation.isPending}
+              className={`border-cyan-500/50 ${project.backgroundMusicUrl ? 'text-cyan-300 bg-cyan-500/20' : 'text-cyan-400/60'} hover:bg-cyan-500/20 hover:text-cyan-200`}
+              data-testid="button-music"
+            >
+              <Music className="w-4 h-4 mr-2" />
+              {project.backgroundMusicUrl ? 'Music ✓' : 'Add Music'}
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -720,6 +846,127 @@ export default function Storyboard() {
         </DialogContent>
       </Dialog>
 
+      {/* Background Music Modal */}
+      <Dialog open={showMusicDialog} onOpenChange={setShowMusicDialog}>
+        <DialogContent className="bg-slate-900/95 border-white/10 text-white max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-xl flex items-center gap-2">
+              <Music className="w-5 h-5 text-cyan-400" />
+              Background Music
+            </DialogTitle>
+            <DialogDescription className="text-white/60">
+              Add background music to your video. Supports MP3, WAV, and OGG formats.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            {project.backgroundMusicUrl ? (
+              <div className="space-y-4">
+                <div className="p-4 rounded-lg bg-cyan-500/10 border border-cyan-500/20">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-cyan-500/20 flex items-center justify-center">
+                        <Music className="w-5 h-5 text-cyan-400" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-medium text-white">Music Uploaded</div>
+                        <div className="text-xs text-white/50">Background music is active</div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveMusic}
+                      disabled={removeMusicMutation.isPending}
+                      className="text-red-400/60 hover:text-red-400 h-8"
+                      data-testid="button-remove-music"
+                    >
+                      <X className="w-4 h-4 mr-1" />
+                      Remove
+                    </Button>
+                  </div>
+                </div>
+                
+                <div className="space-y-3">
+                  <Label htmlFor="volume" className="text-white/80">
+                    Volume: {musicVolume}%
+                  </Label>
+                  <Slider
+                    id="volume"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={[musicVolume]}
+                    onValueChange={handleVolumeChange}
+                    className="w-full"
+                    data-testid="slider-volume"
+                  />
+                  <Button
+                    onClick={handleSaveVolume}
+                    disabled={updateVolumeMutation.isPending}
+                    className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 text-white"
+                    data-testid="button-save-volume"
+                  >
+                    {updateVolumeMutation.isPending ? "Saving..." : "Save Volume"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div className="p-8 rounded-lg border-2 border-dashed border-cyan-500/30 text-center">
+                  <Music className="w-12 h-12 text-cyan-400/40 mx-auto mb-3" />
+                  <p className="text-sm text-white/60 mb-4">
+                    No background music added yet
+                  </p>
+                  <Button
+                    onClick={handleMusicUpload}
+                    disabled={uploadMusicMutation.isPending}
+                    className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white"
+                    data-testid="button-upload-music"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    {uploadMusicMutation.isPending ? "Uploading..." : "Upload Music"}
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="volume-upload" className="text-white/80">
+                    Initial Volume: {musicVolume}%
+                  </Label>
+                  <Slider
+                    id="volume-upload"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={[musicVolume]}
+                    onValueChange={handleVolumeChange}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button
+              variant="ghost"
+              onClick={() => setShowMusicDialog(false)}
+              className="text-white/60"
+              data-testid="button-close-music"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Hidden file input for music upload */}
+      <input
+        ref={musicInputRef}
+        type="file"
+        accept="audio/mp3,audio/mpeg,audio/wav,audio/ogg"
+        onChange={handleMusicFileChange}
+        className="hidden"
+        data-testid="input-music-file"
+      />
+
       {/* Preview Video Modal */}
       <Dialog open={showPreview} onOpenChange={setShowPreview}>
         <DialogContent className="bg-slate-900/95 border-white/10 text-white max-w-6xl">
@@ -745,6 +992,8 @@ export default function Storyboard() {
                     duration: scene.duration,
                   })),
                   aspectRatio: project.aspectRatio,
+                  backgroundMusicUrl: project.backgroundMusicUrl,
+                  backgroundMusicVolume: project.backgroundMusicVolume,
                 }}
                 durationInFrames={totalDurationInFrames}
                 fps={30}
