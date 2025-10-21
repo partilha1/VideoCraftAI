@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PromptInput } from "@/components/PromptInput";
 import { GenerationControls } from "@/components/GenerationControls";
@@ -17,6 +18,7 @@ type Tone = "professional" | "friendly" | "motivational" | "educational" | "casu
 export default function Create() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
   
   const [prompt, setPrompt] = useState("");
   const [splitByParagraph, setSplitByParagraph] = useState(true);
@@ -56,11 +58,13 @@ export default function Create() {
       setCurrentProjectId(data.project.id);
       setVideoUrl(null);
       queryClient.setQueryData(["/api/projects", data.project.id], data);
+      
       toast({
-        title: "Scenes Generated",
-        description: `Created ${data.scenes.length} scenes. Generating media...`,
+        title: "Storyboard Created!",
+        description: `Created ${data.scenes.length} scenes. Redirecting to editor...`,
       });
       
+      // Start media generation in background
       data.scenes.forEach((scene) => {
         if (scene.imagePrompt) {
           generateImageMutation.mutate({
@@ -75,6 +79,11 @@ export default function Create() {
           voice: avatar,
         });
       });
+      
+      // Redirect to storyboard page
+      setTimeout(() => {
+        navigate(`/storyboard/${data.project.id}`);
+      }, 1000);
     },
     onError: (error: any) => {
       toast({
