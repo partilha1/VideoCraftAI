@@ -15,6 +15,9 @@ A complete AI-powered video generation system that creates professional videos f
 - **AI Image Generation**: Flux 1.1 Pro via Replicate for high-quality images
 - **Text-to-Speech**: ElevenLabs multilingual voices with natural-sounding narration
 - **Video Rendering**: Remotion-based MP4 export
+- **Scene Editing**: Manually edit scene narration text and image prompts
+- **Add Custom Scenes**: Create new scenes with automatic media generation
+- **Project History**: View all created projects with search and management
 
 ### Technical Stack
 - **Frontend**: React + TypeScript, Tailwind CSS, shadcn/ui
@@ -41,6 +44,7 @@ A complete AI-powered video generation system that creates professional videos f
 │   │   │   └── ThemeToggle.tsx
 │   │   ├── pages/
 │   │   │   ├── Create.tsx     # Main creation page
+│   │   │   ├── Projects.tsx   # Project gallery/history page
 │   │   │   └── Storyboard.tsx # Video editor/storyboard page
 │   │   ├── remotion/          # Remotion video components
 │   │   │   ├── VideoComposition.tsx
@@ -72,9 +76,27 @@ Generate a new video project with scenes
 - Request: `GenerateProjectRequest`
 - Response: `{ project: VideoProject, scenes: Scene[] }`
 
+### GET /api/projects
+List all video projects
+- Response: `{ projects: VideoProject[] }`
+
 ### GET /api/projects/:id
 Get project details with scenes
 - Response: `{ project: VideoProject, scenes: Scene[] }`
+
+### DELETE /api/projects/:id
+Delete a project and all its scenes
+- Response: `{ success: boolean }`
+
+### PATCH /api/scenes/:id
+Update scene text and/or imagePrompt
+- Request: `{ text?: string, imagePrompt?: string }`
+- Response: `{ success: boolean }`
+
+### POST /api/projects/:id/scenes
+Add a new scene to a project
+- Request: `{ text: string, imagePrompt: string }`
+- Response: `{ scene: Scene }`
 
 ### POST /api/scenes/:id/image
 Generate image for a scene
@@ -116,20 +138,36 @@ The application uses a modern, premium design with:
 - Main landing page for creating new video projects
 - Prompt input with AI improvement option
 - Generation controls (language, avatar, aspect ratio, tone)
+- "View Projects" button to access project history
 - After generating project, redirects to Storyboard page
 
+### Projects Page (/projects)
+- Gallery view of all created video projects
+- Project cards with thumbnails, metadata, and status
+- Quick actions: Open project, Delete project
+- "Create New" button to start new project
+- Shows project details: date, language, avatar, tone, aspect ratio
+
 ### Storyboard Page (/storyboard/:id)
-- **Header**: Navigation, aspect ratio display, Export/Share button
+- **Header**: Back to projects button, aspect ratio display, Export/Share button
 - **Left Sidebar (420px)**:
   - Frame/scene cards with thumbnails
   - Voice caption text preview
-  - Action buttons (regenerate image/audio, delete)
-  - "Add Scene" button (coming soon)
+  - Action buttons: Edit, Regenerate image, Regenerate audio, Delete
+  - "Add Scene" button to create custom scenes
 - **Main Preview Area**:
   - Large preview of selected scene
   - Image display or placeholder
   - Audio player when available
   - Scene details panel
+- **Edit Scene Modal**:
+  - Edit narration text
+  - Edit image prompt
+  - Save changes (triggers regeneration if needed)
+- **Add Scene Modal**:
+  - Enter narration text
+  - Enter image prompt
+  - Automatically generates image and audio
 
 ## Video Generation Workflow
 
@@ -141,9 +179,14 @@ The application uses a modern, premium design with:
 6. **Media Generation** (background): 
    - Images generated via Replicate (Flux 1.1 Pro)
    - Audio narration via ElevenLabs multilingual TTS
-7. **Edit Scenes**: View, regenerate, or delete scenes in Storyboard editor
+7. **Edit Scenes**: 
+   - Click "Edit" to modify scene text and image prompt
+   - Click "Regenerate" buttons to recreate media
+   - Click "Delete" to remove scenes
+   - Click "Add Scene" to create custom scenes
 8. **Video Rendering**: Click "Export/Share" to render final MP4
 9. **Download**: Export video file
+10. **Project Management**: Access all projects from Projects page
 
 ## Data Model
 
@@ -159,9 +202,12 @@ The application uses a modern, premium design with:
 
 - Uses in-memory storage (data resets on server restart)
 - Audio stored as base64 data URLs
-- Images retrieved from Replicate (temporary URLs, 1 hour expiry)
+- Images saved locally to `/images/` directory and served via Express static middleware
 - Video rendering happens server-side with Remotion
 - All AI features require valid API keys (GEMINI_API_KEY, ELEVENLABS_API_KEY, REPLICATE_API_TOKEN)
 - Gemini 2.5 Pro/Flash used for scene generation with JSON output
 - ElevenLabs uses multilingual v2 model for natural-sounding narration
 - Flux 1.1 Pro generates high-quality images matching specified aspect ratios
+- Scene editing automatically updates the scene without regenerating media
+- Adding scenes triggers automatic image and audio generation in background
+- Projects sorted by creation date (newest first)

@@ -14,7 +14,7 @@ export interface IStorage {
   
   createScene(scene: InsertScene): Promise<Scene>;
   getScenesByProject(projectId: string): Promise<Scene[]>;
-  updateScene(sceneId: string, updates: Partial<Scene>): Promise<void>;
+  updateScene(sceneId: string, updates: { text?: string; imagePrompt?: string }): Promise<void>;
   updateSceneImage(sceneId: string, imageUrl: string): Promise<void>;
   updateSceneAudio(sceneId: string, audioUrl: string): Promise<void>;
   deleteScene(sceneId: string): Promise<void>;
@@ -111,10 +111,14 @@ export class MemStorage implements IStorage {
       .sort((a, b) => a.sceneNumber - b.sceneNumber);
   }
 
-  async updateScene(sceneId: string, updates: Partial<Scene>): Promise<void> {
+  async updateScene(sceneId: string, updates: { text?: string; imagePrompt?: string }): Promise<void> {
     const scene = this.scenes.get(sceneId);
     if (scene) {
-      this.scenes.set(sceneId, { ...scene, ...updates });
+      // Only allow updating text and imagePrompt - protect immutable fields
+      const updatedScene = { ...scene };
+      if (updates.text !== undefined) updatedScene.text = updates.text;
+      if (updates.imagePrompt !== undefined) updatedScene.imagePrompt = updates.imagePrompt;
+      this.scenes.set(sceneId, updatedScene);
     }
   }
 

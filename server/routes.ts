@@ -230,16 +230,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/scenes/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const { text, imagePrompt } = req.body;
+      
+      // Define and validate schema for scene updates
+      const updateSceneSchema = z.object({
+        text: z.string().min(1).optional(),
+        imagePrompt: z.string().min(1).optional(),
+      }).strict().refine(
+        data => data.text !== undefined || data.imagePrompt !== undefined,
+        { message: "At least one field (text or imagePrompt) must be provided" }
+      );
 
-      const updates: any = {};
-      if (text !== undefined) updates.text = text;
-      if (imagePrompt !== undefined) updates.imagePrompt = imagePrompt;
-
-      await storage.updateScene(id, updates);
+      const validated = updateSceneSchema.parse(req.body);
+      await storage.updateScene(id, validated);
       res.json({ success: true });
     } catch (error: any) {
       console.error("Error updating scene:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid update data", details: error.errors });
+      }
       res.status(500).json({ error: error.message || "Failed to update scene" });
     }
   });
@@ -248,22 +256,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/projects/:id/scenes", async (req, res) => {
     try {
       const { id: projectId } = req.params;
-      const { text, imagePrompt, sceneNumber } = req.body;
+      
+      // Define and validate schema for new scene
+      const addSceneSchema = z.object({
+        text: z.string().min(1),
+        imagePrompt: z.string().min(1),
+      }).strict();
 
-      if (!text || !imagePrompt) {
-        return res.status(400).json({ error: "Text and imagePrompt are required" });
-      }
+      const validated = addSceneSchema.parse(req.body);
 
       // Get existing scenes to determine sceneNumber
       const existingScenes = await storage.getScenesByProject(projectId);
-      const newSceneNumber = sceneNumber ?? (existingScenes.length + 1);
+      const newSceneNumber = existingScenes.length + 1;
 
       // Create new scene
       const scene = await storage.createScene({
         projectId,
         sceneNumber: newSceneNumber,
-        text,
-        imagePrompt,
+        text: validated.text,
+        imagePrompt: validated.imagePrompt,
         imageUrl: null,
         audioUrl: null,
         duration: 5,
@@ -272,6 +283,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ scene });
     } catch (error: any) {
       console.error("Error adding scene:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid scene data", details: error.errors });
+      }
       res.status(500).json({ error: error.message || "Failed to add scene" });
     }
   });
