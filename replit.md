@@ -40,7 +40,8 @@ A complete AI-powered video generation system that creates professional videos f
 │   │   │   ├── ThemeProvider.tsx
 │   │   │   └── ThemeToggle.tsx
 │   │   ├── pages/
-│   │   │   └── Create.tsx     # Main creation page
+│   │   │   ├── Create.tsx     # Main creation page
+│   │   │   └── Storyboard.tsx # Video editor/storyboard page
 │   │   ├── remotion/          # Remotion video components
 │   │   │   ├── VideoComposition.tsx
 │   │   │   └── Root.tsx
@@ -109,16 +110,40 @@ The application uses a modern, premium design with:
 - **Dark Mode Primary**: Rich dark backgrounds with colorful accents
 - **Responsive Layout**: Works on all screen sizes
 
+## User Interface
+
+### Create Page (/)
+- Main landing page for creating new video projects
+- Prompt input with AI improvement option
+- Generation controls (language, avatar, aspect ratio, tone)
+- After generating project, redirects to Storyboard page
+
+### Storyboard Page (/storyboard/:id)
+- **Header**: Navigation, aspect ratio display, Export/Share button
+- **Left Sidebar (420px)**:
+  - Frame/scene cards with thumbnails
+  - Voice caption text preview
+  - Action buttons (regenerate image/audio, delete)
+  - "Add Scene" button (coming soon)
+- **Main Preview Area**:
+  - Large preview of selected scene
+  - Image display or placeholder
+  - Audio player when available
+  - Scene details panel
+
 ## Video Generation Workflow
 
-1. **User Input**: Enter prompt (20-2500 characters)
+1. **User Input**: Enter prompt (20-2500 characters) on Create page
 2. **Optional AI Improvement**: Enhance prompt with Gemini
-3. **Scene Generation**: AI splits content into scenes with narration text and image prompts
-4. **Media Generation**: 
+3. **Generate Project**: Click "Generate Video" button
+4. **Redirect to Storyboard**: Automatically navigates to `/storyboard/:id`
+5. **Scene Generation**: AI splits content into scenes with narration text and image prompts
+6. **Media Generation** (background): 
    - Images generated via Replicate (Flux 1.1 Pro)
    - Audio narration via ElevenLabs multilingual TTS
-5. **Video Rendering**: Remotion composes final MP4
-6. **Download**: Export video file
+7. **Edit Scenes**: View, regenerate, or delete scenes in Storyboard editor
+8. **Video Rendering**: Click "Export/Share" to render final MP4
+9. **Download**: Export video file
 
 ## Data Model
 
