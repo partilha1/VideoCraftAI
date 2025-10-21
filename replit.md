@@ -214,6 +214,8 @@ The application uses a modern, premium design with:
 - Gemini 2.5 Pro/Flash used for scene generation with JSON output
 - ElevenLabs uses multilingual v2 model for natural-sounding narration
 - Flux Schnell generates images quickly and cheaply (optimized for testing phase)
+- Flux Schnell can return multiple formats: URL strings, arrays of URLs, arrays of objects with url property, arrays of ReadableStreams, or direct ReadableStreams - all handled automatically
 - Scene editing automatically updates the scene without regenerating media
-- Adding scenes triggers automatic image and audio generation in background
+- Adding scenes triggers automatic image and audio generation in background  
 - Projects sorted by creation date (newest first)
+- Automatic media generation uses separate tracking for images and audio to prevent duplicate API calls

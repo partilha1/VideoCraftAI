@@ -93,6 +93,41 @@ export async function generateImage(
       const firstItem = output[0];
       console.log(`   ✅ Array received with first item type: ${typeof firstItem}`);
       
+      // Check if first item is a ReadableStream
+      if (firstItem && typeof firstItem.getReader === "function") {
+        console.log(`   ✅ Array contains ReadableStream, reading...`);
+        
+        const reader = firstItem.getReader();
+        const chunks: Uint8Array[] = [];
+        
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+        }
+        
+        const imageBuffer = Buffer.concat(chunks);
+        console.log(`   ✅ Image received from stream: ${imageBuffer.length} bytes`);
+        
+        // Ensure images directory exists
+        const imagesDir = path.join(process.cwd(), "images");
+        await mkdir(imagesDir, { recursive: true });
+        
+        // Generate unique filename
+        const filename = `${Date.now()}-${Math.random().toString(36).substring(7)}.jpg`;
+        const filepath = path.join(imagesDir, filename);
+        
+        // Save image to disk
+        await writeFile(filepath, imageBuffer);
+        console.log(`   ✅ Image saved to: ${filepath}`);
+        
+        // Return URL path that Express will serve
+        const imageUrl = `/images/${filename}`;
+        console.log(`   ✅ Image URL: ${imageUrl}`);
+        
+        return imageUrl;
+      }
+      
       // Extract URL from string or object
       let url: string | null = null;
       if (typeof firstItem === 'string') {
