@@ -75,6 +75,12 @@ export default function Storyboard() {
     mutationFn: (sceneId: string) => api.deleteScene(sceneId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects", id] });
+      
+      // Adjust selection if needed
+      if (projectData && selectedSceneIndex >= projectData.scenes.length - 1) {
+        setSelectedSceneIndex(Math.max(0, projectData.scenes.length - 2));
+      }
+      
       toast({
         title: "Scene Deleted",
         description: "Scene removed successfully.",
@@ -333,13 +339,14 @@ export default function Storyboard() {
                 </div>
               ))}
 
-              {/* Add Scene Button */}
+              {/* Add Scene Button - Coming Soon */}
               <button
-                className="w-full rounded-xl p-6 border-2 border-dashed border-white/20 hover-elevate active-elevate-2 flex items-center justify-center gap-2 text-white/50 hover:text-white/80 transition-colors"
+                disabled
+                className="w-full rounded-xl p-6 border-2 border-dashed border-white/10 flex items-center justify-center gap-2 text-white/30 cursor-not-allowed"
                 data-testid="button-add-scene"
               >
                 <Plus className="w-5 h-5" />
-                <span className="text-sm font-medium">Add Scene</span>
+                <span className="text-sm font-medium">Add Scene (Coming Soon)</span>
               </button>
             </div>
           </div>
