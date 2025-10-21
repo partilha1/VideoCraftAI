@@ -12,7 +12,7 @@ A complete AI-powered video generation system that creates professional videos f
 - **AI Voice Narration**: 6 avatar voices with different personalities (Luna, Harper, Miles, Rhea, Zen, None)
 - **Narration Tones**: Professional, Friendly, Motivational, Educational, Casual, Academic
 - **Multiple Aspect Ratios**: 16:9, 9:16, 1:1, 4:3, 3:4
-- **AI Image Generation**: Flux 1.1 Pro via Replicate for high-quality images
+- **AI Image Generation**: Flux Schnell via Replicate (low-cost model for testing)
 - **Text-to-Speech**: ElevenLabs multilingual voices with natural-sounding narration
 - **Video Rendering**: Remotion-based MP4 export
 - **Scene Editing**: Manually edit scene narration text and image prompts
@@ -24,7 +24,7 @@ A complete AI-powered video generation system that creates professional videos f
 - **Backend**: Express.js, Node.js
 - **AI Services**: 
   - Google Gemini 2.5 Pro/Flash for text generation
-  - Replicate (Flux 1.1 Pro) for image generation
+  - Replicate (Flux Schnell) for low-cost image generation
   - ElevenLabs for text-to-speech narration
 - **Video**: Remotion for composition and rendering
 - **State Management**: React Query, Zustand
@@ -177,7 +177,7 @@ The application uses a modern, premium design with:
 4. **Redirect to Storyboard**: Automatically navigates to `/storyboard/:id`
 5. **Scene Generation**: AI splits content into scenes with narration text and image prompts
 6. **Media Generation** (background): 
-   - Images generated via Replicate (Flux 1.1 Pro)
+   - Images generated via Replicate (Flux Schnell - low-cost)
    - Audio narration via ElevenLabs multilingual TTS
 7. **Edit Scenes**: 
    - Click "Edit" to modify scene text and image prompt
@@ -207,7 +207,7 @@ The application uses a modern, premium design with:
 - All AI features require valid API keys (GEMINI_API_KEY, ELEVENLABS_API_KEY, REPLICATE_API_TOKEN)
 - Gemini 2.5 Pro/Flash used for scene generation with JSON output
 - ElevenLabs uses multilingual v2 model for natural-sounding narration
-- Flux 1.1 Pro generates high-quality images matching specified aspect ratios
+- Flux Schnell generates images quickly and cheaply (optimized for testing phase)
 - Scene editing automatically updates the scene without regenerating media
 - Adding scenes triggers automatic image and audio generation in background
 - Projects sorted by creation date (newest first)

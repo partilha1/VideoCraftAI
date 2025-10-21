@@ -15,7 +15,7 @@ export async function generateImage(
   aspectRatio: string
 ): Promise<string> {
   try {
-    console.log(`🎨 Starting image generation with Replicate Flux 1.1 Pro...`);
+    console.log(`🎨 Starting image generation with Replicate Flux Schnell (low-cost)...`);
     console.log(`   Prompt: ${prompt.substring(0, 100)}...`);
     console.log(`   Aspect Ratio: ${aspectRatio}`);
 
@@ -30,18 +30,17 @@ export async function generateImage(
 
     const fluxRatio = ratioMap[aspectRatio] || "16:9";
 
-    // Call Replicate API - Flux 1.1 Pro returns a FileOutput (stream)
-    console.log(`   Calling Replicate API with Flux 1.1 Pro...`);
+    // Call Replicate API - Flux Schnell (free/low-cost model for testing)
+    console.log(`   Calling Replicate API with Flux Schnell...`);
     const output: any = await replicate.run(
-      "black-forest-labs/flux-1.1-pro",
+      "black-forest-labs/flux-schnell",
       {
         input: {
           prompt: prompt,
           aspect_ratio: fluxRatio,
           output_format: "jpg",
-          output_quality: 90,
-          safety_tolerance: 2,
-          prompt_upsampling: true,
+          output_quality: 80,
+          num_inference_steps: 4, // Schnell is optimized for 1-4 steps
         },
       }
     );
